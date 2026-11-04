@@ -4,6 +4,7 @@ import * as store from './store.js';
 import { APP_VERSION } from './version.js';
 import { esc, uid, nowIso, won } from './util.js';
 import { icon, ICON_NAMES } from './icons.js';
+import { installState, promptInstall } from './install.js';
 import { openModal, closeModal, toast, confirmAsk } from './ui.js';
 import { exportBackup, importBackup } from './backup.js';
 
@@ -11,7 +12,20 @@ export function renderMore(view, ctx) {
   const last = store.settings().lastBackupAt;
   const lastText = last ? new Date(last).toLocaleDateString('ko-KR') : '없음';
 
+  // 설치는 브라우저 메뉴가 아니라 여기서 한다. 줄은 항상 같은 자리에 둔다.
+  const INSTALL_TEXT = {
+    standalone: '설치됨',
+    installed: '설치됨',
+    ready: '지금 설치',
+    unavailable: '브라우저 메뉴에서',
+  };
+  const state = installState();
+
   view.innerHTML = `
+    <button class="menu-row" data-go="install" ${state === 'ready' ? '' : 'disabled'}>
+      ${icon('download')} 앱으로 설치
+      <span class="rt">${INSTALL_TEXT[state]}${state === 'ready' ? ' ›' : ''}</span>
+    </button>
     <button class="menu-row" data-go="cat">${icon('tag')} 분류 관리<span class="rt">›</span></button>
     <button class="menu-row" data-go="asset">${icon('card')} 자산 관리<span class="rt">›</span></button>
     <button class="menu-row" data-go="pref">${icon('settings')} 설정<span class="rt">›</span></button>
@@ -27,12 +41,25 @@ export function renderMore(view, ctx) {
   view.querySelectorAll('[data-go]').forEach((n) => {
     n.addEventListener('click', () => {
       const go = n.dataset.go;
+      if (go === 'install') return onInstall(ctx.reload);
       if (go === 'cat') openCategoryManager(ctx.reload);
       if (go === 'asset') openAssetManager(ctx.reload);
       if (go === 'pref') openPrefs(ctx.reload);
       if (go === 'backup') openBackup(ctx.reload);
     });
   });
+}
+
+/* ---------- 설치 ---------- */
+
+async function onInstall(reload) {
+  const r = await promptInstall();
+  if (r === 'accepted') {
+    toast('설치했습니다. 홈 화면의 아이콘으로 여세요.');
+    reload();
+  } else if (r === 'unavailable') {
+    toast('이 브라우저에서는 설치할 수 없습니다.');
+  }
 }
 
 /* ---------- 분류 관리 ---------- */

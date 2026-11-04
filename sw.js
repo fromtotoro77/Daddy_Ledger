@@ -23,6 +23,7 @@ const ASSETS = [
   './js/xlsxwrite.js',
   './js/importxlsx.js',
   './js/icons.js',
+  './js/install.js',
   './js/ui.js',
   './js/nav.js',
   './js/util.js',
