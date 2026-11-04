@@ -20,6 +20,7 @@ export function setup(onSavedCallback) {
   E.close = el('#entryClose');
   E.del = el('#entryDelete');
   E.dateText = el('#fDateText');
+  E.timeText = el('#fTimeText');
   E.amountText = el('#fAmountText');
   E.catRow = el('#fCategory');
   E.catText = el('#fCategoryText');
@@ -35,11 +36,6 @@ export function setup(onSavedCallback) {
 
   E.close.addEventListener('click', () => hide());
   E.del.addEventListener('click', onDelete);
-
-  el('#fDate').addEventListener('click', (e) => {
-    const part = e.target.closest('[data-part]')?.dataset.part;
-    if (part === 'time') openTime(); else openDate();
-  });
 
   E.catRow.addEventListener('click', pickCategory);
   E.assetRow.addEventListener('click', () => pickAsset('main'));
@@ -123,9 +119,11 @@ function paintType() {
 
 function paintDate() {
   const d = parseYmd(tx.date);
-  const label = `${tx.date.replace(/-/g, '.')} (${DOW[d.getDay()]})`;
-  E.dateText.innerHTML =
-    `<em data-part="date">${label}</em><em data-part="time" class="t">${ampm(tx.time)}</em>`;
+  E.dateText.textContent = `${tx.date.replace(/-/g, '.')} (${DOW[d.getDay()]})`;
+  E.timeText.textContent = ampm(tx.time);
+  // 겹쳐 둔 네이티브 입력의 값도 맞춰 둔다. 열면 지금 값이 선택돼 있어야 한다.
+  E.pickDate.value = tx.date;
+  E.pickTime.value = tx.time;
 }
 
 function paintAmount() {
@@ -151,18 +149,6 @@ function paintPickers() {
 }
 
 /* ---------- 입력 ---------- */
-
-function openDate() {
-  E.pickDate.value = tx.date;
-  if (E.pickDate.showPicker) { try { E.pickDate.showPicker(); return; } catch (_) {} }
-  E.pickDate.click();
-}
-
-function openTime() {
-  E.pickTime.value = tx.time;
-  if (E.pickTime.showPicker) { try { E.pickTime.showPicker(); return; } catch (_) {} }
-  E.pickTime.click();
-}
 
 function onKey(k) {
   if (k === 'save') return save();

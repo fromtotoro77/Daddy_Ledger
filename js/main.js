@@ -35,22 +35,54 @@ let view, subtabs, summary;
 boot();
 
 async function boot() {
+  const startedAt = Date.now();
+  el('#splashVer').textContent = 'v' + APP_VERSION;
+
   view = el('#view');
   subtabs = el('#subtabs');
   summary = el('#summary');
 
-  await store.init();
-  entry.setup(reload);
+  try {
+    await store.init();
+    entry.setup(reload);
 
-  state.sub = store.settings().firstLedgerTab || 'daily';
+    state.sub = store.settings().firstLedgerTab || 'daily';
 
-  wire();
-  registerCloser(() => (entry.isOpen() ? (entry.hide(true), true) : false));
-  registerCloser(() => (modalOpen() ? (closeModal(true), true) : false));
+    wire();
+    registerCloser(() => (entry.isOpen() ? (entry.hide(true), true) : false));
+    registerCloser(() => (modalOpen() ? (closeModal(true), true) : false));
 
-  await reload();
+    await reload();
+  } catch (e) {
+    // 시작에 실패하면 시작 화면에 그대로 멈춘다. 무엇이 문제인지는 보여 줘야 한다.
+    showBootError(e);
+    return;
+  }
+
+  hideSplash(startedAt);
   registerSW();
   keepAwake();
+}
+
+// 시작 화면이 너무 빨리 사라지면 깜빡인 것처럼 보인다. 최소한 이만큼은 보여 준다.
+function hideSplash(startedAt) {
+  const splash = el('#splash');
+  const wait = Math.max(0, 900 - (Date.now() - startedAt));
+  setTimeout(() => {
+    splash.classList.add('is-out');
+    setTimeout(() => { splash.hidden = true; }, 500);
+  }, wait);
+}
+
+function showBootError(e) {
+  const splash = el('#splash');
+  const box = document.createElement('div');
+  box.style.cssText = 'position:relative;max-width:300px;padding:0 20px;text-align:center;'
+    + 'color:var(--expense);font-size:12.5px;line-height:1.7;white-space:pre-wrap';
+  box.textContent = '시작하지 못했습니다.\n' + ((e && e.message) || e);
+  splash.querySelector('.bar').remove();
+  splash.appendChild(box);
+  console.error(e);
 }
 
 function wire() {

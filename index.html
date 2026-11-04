@@ -6,15 +6,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Daddy 가계부</title>
     <link rel="manifest" href="manifest.json?v=1.0.0">
-    <meta name="theme-color" content="#2b3146">
+    <meta name="theme-color" content="#0c0c0e">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="icon-512.png">
+    <link rel="icon" href="icon-512.png">
+
+    <!-- Daddy Radio와 같은 조판을 쓰기 위한 서체 (없으면 시스템 글꼴로 대체된다) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=Outfit:wght@700;900&display=swap"
+        rel="stylesheet">
+
     <link rel="stylesheet" href="app.css?v=1.0.0">
 </head>
 
 <body>
+    <!-- 시작 화면 -->
+    <div id="splash">
+        <div class="glow"></div>
+        <div class="mark">₩</div>
+        <div class="word">Daddy 가계부</div>
+        <div class="ver" id="splashVer">v1.0.0</div>
+        <div class="bar"></div>
+    </div>
+
     <div id="app">
         <!-- 상단: 기간 이동 -->
         <header class="topbar">
@@ -60,7 +77,16 @@
         </header>
 
         <div class="entry-body">
-            <button class="row-field" id="fDate"><span>날짜</span><b id="fDateText">&nbsp;</b></button>
+            <!-- 네이티브 날짜/시간 입력을 글자 위에 투명하게 겹쳐 둔다.
+                 숨겨둔 입력을 스크립트로 여는 방식은 기기에 따라 안 열린다. -->
+            <div class="row-field" id="fDate">
+                <span>날짜</span>
+                <div class="dt">
+                    <label class="dt-btn"><b id="fDateText">&nbsp;</b><input type="date" id="pickDate" aria-label="날짜"></label>
+                    <label class="dt-btn t"><b id="fTimeText">&nbsp;</b><input type="time" id="pickTime" aria-label="시간"></label>
+                </div>
+            </div>
+
             <button class="row-field amount" id="fAmount"><span>금액</span><b id="fAmountText">0</b></button>
             <button class="row-field" id="fCategory"><span>분류</span><b id="fCategoryText">선택</b></button>
             <button class="row-field" id="fAsset"><span id="fAssetLabel">자산</span><b id="fAssetText">선택</b></button>
@@ -80,9 +106,6 @@
             <button data-k="=" class="fn">=</button>
             <button data-k="save" class="save">저장</button>
         </div>
-
-        <input type="date" id="pickDate" class="native-pick">
-        <input type="time" id="pickTime" class="native-pick">
     </div>
 
     <!-- 공용 겹침 화면 (분류/자산 선택, 관리 화면, 확인창) -->
