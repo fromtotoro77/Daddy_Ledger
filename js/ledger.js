@@ -3,7 +3,7 @@
 import * as store from './store.js';
 import * as calc from './calc.js';
 import {
-  won, wonUnit, wonShort, ampm, parseYmd, ymd, DOW, daysInMonth, pad2, esc, uid, nowIso,
+  won, wonUnit, ampm, parseYmd, ymd, DOW, daysInMonth, pad2, esc, uid, nowIso,
 } from './util.js';
 import { icon } from './icons.js';
 import { openModal, closeModal, toast, confirmAsk } from './ui.js';
@@ -97,10 +97,10 @@ export function renderCalendar(view, ctx) {
       key === today ? 'today' : '',
     ].filter(Boolean).join(' ');
 
-    // 칸이 좁으니 두 줄까지만. 순액은 일일 탭에서 본다.
+    // 칸이 좁으니 두 줄까지만. 순액은 일일 탭에서 본다. 금액은 줄이지 않는다.
     const lines = v ? [
-      v.income ? `<span class="amt income">${wonShort(v.income)}</span>` : '',
-      v.expense ? `<span class="amt expense">${wonShort(v.expense)}</span>` : '',
+      v.income ? `<span class="amt income">${won(v.income)}</span>` : '',
+      v.expense ? `<span class="amt expense">${won(v.expense)}</span>` : '',
     ].join('') : '';
 
     grid += `<button class="cal-cell ${cls}" data-date="${key}"><span class="d">${d.getDate()}</span>${lines}</button>`;
