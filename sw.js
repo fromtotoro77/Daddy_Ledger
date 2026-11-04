@@ -41,11 +41,23 @@ self.addEventListener('activate', (e) => {
   ]));
 });
 
-// 캐시 우선. 네트워크가 없어도 앱이 그대로 뜬다.
+// 네트워크 우선, 실패하면 캐시.
+// 캐시 우선으로 두면 파일을 고쳐도 예전 화면이 계속 떠서 개발 중에 혼란스럽다.
+// 네트워크가 없을 때는 캐시가 받아 주므로 오프라인 동작은 그대로다.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).origin !== self.location.origin) return;
+
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true })
-      .then((hit) => hit || fetch(e.request)),
+    fetch(e.request)
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(e.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true })
+        .then((hit) => hit || caches.match('./index.html'))),
   );
 });
