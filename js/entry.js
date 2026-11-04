@@ -1,7 +1,7 @@
 // 등록 화면. 수입/지출/이체가 같은 구성을 쓰고, 상태에 따라 줄을 숨기되 자리는 남긴다.
 
 import * as store from './store.js';
-import { el, won, ampm, parseYmd, DOW } from './util.js';
+import { el, won, ampm, parseYmd, DOW, esc } from './util.js';
 import { icon, kindIcon } from './icons.js';
 import { openModal, closeModal, toast, confirmAsk } from './ui.js';
 import { pushSheet, popSheet } from './nav.js';
@@ -142,19 +142,30 @@ function paintAmount() {
   E.amountText.textContent = shown;
 }
 
+// 고른 분류/자산은 목록에서와 똑같이 아이콘을 함께 보여 준다.
+function paintPick(node, iconName, name) {
+  node.classList.toggle('dim', !name);
+  node.classList.toggle('with-ic', !!name);
+  node.innerHTML = name
+    ? `${icon(iconName, 19)}<span>${esc(name)}</span>`
+    : '선택';
+}
+
+function assetIconName(id) {
+  const a = store.assetById(id);
+  return a ? kindIcon(store.groupById(a.groupId)?.kind) : 'cash';
+}
+
 function paintPickers() {
   const cat = store.catById(tx.categoryId);
-  E.catText.textContent = cat ? cat.name : '선택';
-  E.catText.classList.toggle('dim', !cat);
+  paintPick(E.catText, cat ? cat.icon : 'tag', cat ? cat.name : null);
 
   const mainId = tx.type === 'transfer' ? tx.fromAssetId : tx.assetId;
   const a1 = store.assetById(mainId);
-  E.assetText.textContent = a1 ? a1.name : '선택';
-  E.assetText.classList.toggle('dim', !a1);
+  paintPick(E.assetText, assetIconName(mainId), a1 ? a1.name : null);
 
   const a2 = store.assetById(tx.toAssetId);
-  E.asset2Text.textContent = a2 ? a2.name : '선택';
-  E.asset2Text.classList.toggle('dim', !a2);
+  paintPick(E.asset2Text, assetIconName(tx.toAssetId), a2 ? a2.name : null);
 }
 
 /* ---------- 입력 ---------- */

@@ -733,6 +733,10 @@ main {
 .row-field > span { width: 66px; flex: 0 0 66px; color: var(--muted); font-size: 14px; }
 .row-field > b { flex: 1; font-weight: 600; font-size: 15px; }
 .row-field > b.dim { color: var(--dim); font-weight: 500; }
+
+/* 고른 분류·자산은 아이콘과 함께 보여 준다 */
+.row-field > b.with-ic { display: flex; align-items: center; gap: 9px; }
+.row-field > b.with-ic .ic { color: var(--muted); }
 .row-field b em { font-style: normal; }
 .row-field b em.t { margin-left: 12px; color: var(--muted); font-weight: 500; }
 
