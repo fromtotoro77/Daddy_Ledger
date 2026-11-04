@@ -16,11 +16,12 @@
     --text: #f4f4f5;
     /* 바탕이 거의 검정이라 회색을 너무 내리면 글자가 읽히지 않는다.
        두 단계 모두 바탕과 4:1 이상 대비를 지킨다. */
+    /* 지출 금액만 포인트색을 쓴다. 수입은 +, 지출은 - 기호가 함께 붙는다. */
     --muted: #9a9aa3;
     --dim: #74747d;
 
     --income: #8e8e92;
-    --expense: #e9e9ec;
+    --expense: #f43f5e;
     --total: #ffffff;
     --accent: #d4d4d8;
     --on-accent: #0c0c0e;
