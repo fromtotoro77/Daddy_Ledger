@@ -17,8 +17,8 @@ import { openModal } from './ui.js';
 // 배경이 거의 검정이라 밝은 회색은 눈을 찌른다. 중간~어두운 쪽으로 내려 잡았고,
 // 가장 어두운 단계도 표면과 2:1 대비를 지켜 사라지지 않는다.
 const G = [
-  '#b1b1b7', '#a1a1a7', '#929298', '#838389',
-  '#747479', '#66666c', '#585860', '#4a4a52',
+  '#b2b2b2', '#a2a2a2', '#939393', '#848484',
+  '#757575', '#676767', '#595959', '#4c4c4c',
 ];
 
 const MAX_SLICES = G.length - 1;
@@ -106,8 +106,8 @@ function donut(slices, total) {
       const ly = CY + Math.sin(mid) * (R + 24);
       lx = Math.min(W - PAD, Math.max(PAD, lx));
       return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-size="12">
-          <tspan x="${lx.toFixed(1)}" fill="#c8c8cd">${esc(s.name)}</tspan>
-          <tspan x="${lx.toFixed(1)}" dy="15" fill="#8b8b90">${Math.round(s.ratio * 100)}%</tspan>
+          <tspan x="${lx.toFixed(1)}" fill="#c8c8c8">${esc(s.name)}</tspan>
+          <tspan x="${lx.toFixed(1)}" dy="15" fill="#8b8b8b">${Math.round(s.ratio * 100)}%</tspan>
         </text>`;
     }).join('');
   }
@@ -117,7 +117,7 @@ function donut(slices, total) {
          aria-label="분류별 비중 도넛 차트">
       <g transform="rotate(-90 ${CX} ${CY})">${arcs}</g>
       ${labels}
-      <text x="${CX}" y="${CY - 4}" text-anchor="middle" font-size="13" fill="#8b8b90">합계</text>
+      <text x="${CX}" y="${CY - 4}" text-anchor="middle" font-size="13" fill="#8b8b8b">합계</text>
       <text x="${CX}" y="${CY + 20}" text-anchor="middle" font-size="19" font-weight="700" fill="#f4f4f5">${won(total)}</text>
     </svg>`;
 }

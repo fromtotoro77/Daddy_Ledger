@@ -38,6 +38,13 @@ export const won = (n) => {
 
 export const wonUnit = (n) => won(n) + '원';
 
+// 화면이 모두 모노톤이라 색으로 수입/지출을 가릴 수 없다. 부호가 그 역할을 한다.
+export function wonSign(n, type) {
+  if (!n) return '0';
+  const mark = type === 'income' ? '+' : type === 'expense' ? '−' : '';
+  return mark + won(n);
+}
+
 // '13:05' -> '오후 1:05'
 export function ampm(hhmm) {
   const [h, m] = hhmm.split(':').map(Number);

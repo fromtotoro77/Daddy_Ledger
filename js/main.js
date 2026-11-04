@@ -255,6 +255,9 @@ function paintView(s) {
     onExportCsv: (from, to) => exportCsv(s.monthTxs, from, to),
   };
 
+  // 달력만 남는 세로 공간을 채운다.
+  view.classList.toggle('fill', state.tab === 'ledger' && state.sub === 'calendar');
+
   if (state.tab === 'ledger') {
     if (state.sub === 'daily') return ledger.renderDaily(view, ctx);
     if (state.sub === 'calendar') return ledger.renderCalendar(view, ctx);

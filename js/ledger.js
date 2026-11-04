@@ -3,7 +3,7 @@
 import * as store from './store.js';
 import * as calc from './calc.js';
 import {
-  won, wonUnit, ampm, parseYmd, ymd, DOW, daysInMonth, pad2, esc, uid, nowIso,
+  won, wonUnit, wonSign, ampm, parseYmd, ymd, DOW, daysInMonth, pad2, esc, uid, nowIso,
 } from './util.js';
 import { icon } from './icons.js';
 import { openModal, closeModal, toast, confirmAsk } from './ui.js';
@@ -26,8 +26,8 @@ export function renderDaily(view, ctx) {
         <span class="dow ${cls}">${DOW[dow]}요일</span>
         <span class="ym">${d.date.slice(0, 7).replace('-', '.')}</span>
         <span class="sums">
-          <span class="income">${won(d.income)}원</span>
-          <span class="expense">${won(d.expense)}원</span>
+          <span class="income">${wonSign(d.income, 'income')}원</span>
+          <span class="expense">${wonSign(d.expense, 'expense')}원</span>
         </span>
       </div>
       ${d.list.map(txRow).join('')}`;
@@ -60,7 +60,7 @@ function txRow(t) {
         <span class="title">${esc(title)}</span>
         <span class="sub">${ampm(t.time)} &nbsp; ${esc(assetName)}</span>
       </span>
-      <span class="amt ${amtCls}">${won(t.amount)}원</span>
+      <span class="amt ${amtCls}">${wonSign(t.amount, t.type)}원</span>
     </button>`;
 }
 
@@ -99,8 +99,8 @@ export function renderCalendar(view, ctx) {
 
     // 칸이 좁으니 두 줄까지만. 순액은 일일 탭에서 본다. 금액은 줄이지 않는다.
     const lines = v ? [
-      v.income ? `<span class="amt income">${won(v.income)}</span>` : '',
-      v.expense ? `<span class="amt expense">${won(v.expense)}</span>` : '',
+      v.income ? `<span class="amt income">${wonSign(v.income, 'income')}</span>` : '',
+      v.expense ? `<span class="amt expense">${wonSign(v.expense, 'expense')}</span>` : '',
     ].join('') : '';
 
     grid += `<button class="cal-cell ${cls}" data-date="${key}"><span class="d">${d.getDate()}</span>${lines}</button>`;
@@ -127,8 +127,8 @@ export function renderMonthly(view, ctx) {
       <button class="mrow" data-month="${r.month}">
         <span class="label"><b>${r.month}월</b><small>${r.from.slice(5).replace('-', '.')} ~ ${r.to.slice(5).replace('-', '.')}</small></span>
         <span class="nums">
-          <div class="i income">${wonUnit(r.income)}</div>
-          <div class="e expense">${wonUnit(r.expense)}</div>
+          <div class="i income">${wonSign(r.income, 'income')}원</div>
+          <div class="e expense">${wonSign(r.expense, 'expense')}원</div>
           <div class="n">${wonUnit(net)}</div>
         </span>
       </button>`;
@@ -143,8 +143,8 @@ export function renderMonthly(view, ctx) {
       <div class="mrow week">
         <span class="label"><b>${w.from.slice(5).replace('-', '.')} ~ ${w.to.slice(5).replace('-', '.')}</b></span>
         <span class="nums">
-          <div class="i income">${wonUnit(w.income)}</div>
-          <div class="e expense">${wonUnit(w.expense)}</div>
+          <div class="i income">${wonSign(w.income, 'income')}원</div>
+          <div class="e expense">${wonSign(w.expense, 'expense')}원</div>
           <div class="n">${wonUnit(w.net)}</div>
         </span>
       </div>`).join('');

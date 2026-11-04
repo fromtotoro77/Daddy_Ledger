@@ -19,9 +19,9 @@
     --muted: #9a9aa3;
     --dim: #74747d;
 
-    --income: #ffffff;
-    --expense: #f43f5e;
-    --total: #f2c14e;
+    --income: #8e8e92;
+    --expense: #e9e9ec;
+    --total: #ffffff;
     --accent: #d4d4d8;
     --on-accent: #0c0c0e;
 
@@ -189,7 +189,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 
 .icon-btn:active { background: rgba(255, 255, 255, .08); }
 .icon-btn.danger { font-size: 17px; }
-#btnToday { font-size: 13px; font-weight: 700; color: #cfd3dd; }
+#btnToday { font-size: 13px; font-weight: 700; color: var(--muted); }
 
 .period {
     font-size: 17px;
@@ -311,11 +311,11 @@ main {
     font-weight: 700;
     padding: 2px 7px;
     border-radius: 4px;
-    background: #4a4d58;
-    color: #e6e8ee;
+    background: #232328;
+    color: var(--muted);
 }
-.day-head .dow.sun { background: #6e3330; color: #ffd9d6; }
-.day-head .dow.sat { background: #3a3a41; }
+.day-head .dow.sun { background: #232328; color: var(--muted); }
+.day-head .dow.sat { background: #232328; }
 .day-head .ym { font-size: 11.5px; color: var(--muted); }
 .day-head .sums { margin-left: auto; display: flex; gap: 14px; font-size: 13.5px; font-weight: 700; }
 
@@ -324,12 +324,12 @@ main {
     align-items: center;
     gap: 10px;
     padding: 11px 14px;
-    border-bottom: 1px solid #26272d;
+    border-bottom: 1px solid var(--line);
     width: 100%;
     text-align: left;
 }
 
-.tx:active { background: #232429; }
+.tx:active { background: var(--surface); }
 
 .tx .cat {
     width: 86px;
@@ -385,7 +385,7 @@ main {
     color: var(--dim);
 }
 
-.cal-dow span.sun { color: #b2525f; }
+.cal-dow span.sun { color: var(--dim); }
 
 /* minmax(0,1fr) 이어야 한다. 1fr 만 쓰면 칸 안의 긴 금액이 열 너비를 밀어낸다. */
 .cal-grid {
@@ -395,6 +395,20 @@ main {
     padding: 4px 6px 14px;
 }
 
+/* 달력은 남는 아래 공간까지 채운다. 빈 자리를 남겨 둘 이유가 없다. */
+#view.fill {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#view.fill .cal-grid {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(56px, 1fr);
+}
+
+#view.fill .cal-cell { height: auto; }
+
 .cal-cell {
     height: 64px;
     border: 0;
@@ -402,9 +416,8 @@ main {
     padding: 7px 1px 0;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     gap: 2px;
-    text-align: center;
     overflow: hidden;
 }
 
@@ -414,6 +427,7 @@ main {
     width: 22px;
     height: 22px;
     flex: none;
+    align-self: center;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -435,9 +449,11 @@ main {
    자간을 좁히고 칸의 좌우 여백을 거의 없앤다. */
 .cal-cell .amt {
     max-width: 100%;
-    font-size: 9.5px;
+    text-align: right;
+    padding-right: 2px;
+    font-size: 9px;
     font-weight: 600;
-    letter-spacing: -.45px;
+    letter-spacing: -.5px;
     font-variant-numeric: tabular-nums;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -450,7 +466,7 @@ main {
     display: flex;
     align-items: center;
     padding: 14px;
-    border-bottom: 1px solid #26272d;
+    border-bottom: 1px solid var(--line);
     width: 100%;
     text-align: left;
 }
@@ -461,8 +477,8 @@ main {
 .mrow .nums { text-align: right; line-height: 1.5; }
 .mrow .nums .i, .mrow .nums .e { font-size: 14px; font-weight: 700; }
 .mrow .nums .n { font-size: 13px; color: var(--muted); }
-.mrow.week { padding-left: 30px; background: #1a1b20; }
-.mrow.week .label b { font-size: 14px; font-weight: 600; color: #c6c9d2; }
+.mrow.week { padding-left: 30px; background: #141417; }
+.mrow.week .label b { font-size: 14px; font-weight: 600; color: var(--muted); }
 
 /* 결산 탭 */
 
@@ -490,11 +506,11 @@ main {
     display: flex;
     align-items: center;
     padding: 13px 15px;
-    border-bottom: 1px solid #26272d;
+    border-bottom: 1px solid var(--line);
 }
 
 .kv:last-child { border-bottom: 0; }
-.kv .k { color: #c6c9d2; }
+.kv .k { color: var(--muted); }
 .kv .k small { color: var(--muted); margin-left: 4px; font-size: 12px; }
 .kv .v { margin-left: auto; font-weight: 700; }
 
@@ -534,7 +550,7 @@ main {
     align-items: center;
     gap: 10px;
     padding: 12px 15px;
-    border-bottom: 1px solid #26272d;
+    border-bottom: 1px solid var(--line);
 }
 
 /* 색만으로 분류를 구분하지 않게, 점(색) + 퍼센트(글자)를 같이 둔다. */
@@ -571,7 +587,7 @@ main {
     display: flex;
     align-items: center;
     padding: 15px;
-    border-bottom: 1px solid #26272d;
+    border-bottom: 1px solid var(--line);
     width: 100%;
     text-align: left;
 }
@@ -587,7 +603,7 @@ main {
     align-items: center;
     gap: 10px;
     padding: 16px 15px;
-    border-bottom: 1px solid #26272d;
+    border-bottom: 1px solid var(--line);
     width: 100%;
     text-align: left;
     font-size: 15px;
@@ -635,7 +651,7 @@ main {
     height: calc(var(--nav-h) + var(--safe-b));
     padding-bottom: var(--safe-b);
     display: flex;
-    background: #17181d;
+    background: #101013;
     border-top: 1px solid var(--line);
     z-index: 21;
 }
@@ -705,7 +721,7 @@ main {
     align-items: center;
     width: 100%;
     padding: 15px;
-    border-bottom: 1px solid #26272d;
+    border-bottom: 1px solid var(--line);
     text-align: left;
     min-height: 54px;
 }
@@ -728,7 +744,7 @@ main {
 .row-field input { flex: 1; background: none; border: 0; outline: none; font-size: 15px; }
 .row-field input::placeholder { color: var(--dim); }
 .row-field.amount > b { font-size: 26px; font-weight: 800; text-align: right; letter-spacing: -.5px; }
-.row-field.is-on { background: #232a36; }
+.row-field.is-on { background: #1d1d22; }
 
 /* 상태에 따라 사라지는 줄은 자리를 남긴 채 숨긴다 */
 .hidden-slot { visibility: hidden; }
@@ -750,8 +766,8 @@ main {
     font-weight: 600;
 }
 
-.keypad button:active { background: #33353e; }
-.keypad button.fn { background: #22232a; color: #c6c9d2; }
+.keypad button:active { background: #2c2c31; }
+.keypad button.fn { background: #1b1b20; color: var(--muted); }
 .keypad button.save {
     grid-column: 4;
     grid-row: 4;
@@ -817,7 +833,7 @@ main {
 }
 
 .pick-item .ic { color: var(--text); }
-.pick-item.is-on { border-color: var(--accent); background: #26262b; }
+.pick-item.is-on { border-color: var(--accent); background: #232328; }
 .pick-item.is-on .ic { color: var(--accent); }
 
 /* 관리 화면의 입력 줄 */
@@ -826,7 +842,7 @@ main {
     display: flex;
     align-items: center;
     padding: 14px 15px;
-    border-bottom: 1px solid #26272d;
+    border-bottom: 1px solid var(--line);
     gap: 10px;
 }
 
@@ -848,7 +864,7 @@ main {
     align-items: center;
     gap: 10px;
     padding: 14px 15px;
-    border-bottom: 1px solid #26272d;
+    border-bottom: 1px solid var(--line);
 }
 
 .list-row .nm { flex: 1; }
@@ -901,7 +917,7 @@ main {
 .icon-pick.is-on {
     border-color: var(--accent);
     color: var(--accent);
-    background: #26262b;
+    background: #232328;
 }
 
 /* 토스트 */
@@ -911,7 +927,7 @@ main {
     left: 50%;
     bottom: calc(var(--nav-h) + var(--safe-b) + 26px);
     transform: translateX(-50%);
-    background: #343640;
+    background: #2a2a30;
     color: #fff;
     padding: 11px 18px;
     border-radius: 22px;
