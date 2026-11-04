@@ -73,9 +73,9 @@ function legendRow(s) {
 }
 
 function donut(slices, total) {
-  // 좌우로 넉넉히 둔다. 라벨이 도넛 바깥에 붙으므로 폭이 모자라면 글자가 잘린다.
-  const W = 340, H = 258;
-  const R = 74, SW = 32, CX = W / 2, CY = 124;
+  // 라벨이 도넛 바깥에 붙으므로 사방으로 자리를 넉넉히 둔다.
+  const W = 340, H = 282;
+  const R = 74, SW = 32, CX = W / 2, CY = 136;
   const C = 2 * Math.PI * R;
   const GAP = 2;
   const single = slices.length === 1;
@@ -93,7 +93,11 @@ function donut(slices, total) {
 
   // 조각이 4개 이하면 이름을 도넛 옆에 바로 붙인다. 많아지면 아래 목록이 그 역할을 한다.
   // 이름과 퍼센트를 두 줄로 나눠야 '패션/미용' 같은 긴 이름도 폭을 넘지 않는다.
-  const PAD = 6;
+  const PAD = 8;
+  const LINE = 14;
+  const RING_OUT = R + SW / 2;      // 고리의 바깥 반지름
+  const LABEL_R = RING_OUT + 16;    // 고리에서 띄울 거리
+
   let labels = '';
   if (slices.length <= 4) {
     let a = 0;
@@ -101,13 +105,19 @@ function donut(slices, total) {
       const mid = (a + s.ratio / 2) * 2 * Math.PI - Math.PI / 2;
       a += s.ratio;
       const cos = Math.cos(mid);
+      const sin = Math.sin(mid);
+
       const anchor = cos < -0.15 ? 'end' : cos > 0.15 ? 'start' : 'middle';
-      let lx = CX + cos * (R + 24);
-      const ly = CY + Math.sin(mid) * (R + 24);
+      let lx = CX + cos * LABEL_R;
       lx = Math.min(W - PAD, Math.max(PAD, lx));
+
+      // 두 줄짜리 덩어리가 고리 쪽으로 파고들지 않게,
+      // 위쪽 라벨은 아랫줄을, 아래쪽 라벨은 윗줄을 기준점에 맞춘다.
+      const ly = CY + sin * LABEL_R + (sin < 0 ? -LINE : LINE);
+
       return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-size="12">
           <tspan x="${lx.toFixed(1)}" fill="#c8c8c8">${esc(s.name)}</tspan>
-          <tspan x="${lx.toFixed(1)}" dy="15" fill="#8b8b8b">${Math.round(s.ratio * 100)}%</tspan>
+          <tspan x="${lx.toFixed(1)}" dy="${LINE}" fill="#8b8b8b">${Math.round(s.ratio * 100)}%</tspan>
         </text>`;
     }).join('');
   }
