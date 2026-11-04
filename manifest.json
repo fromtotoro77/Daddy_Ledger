@@ -1,5 +1,6 @@
 {
-  "name": "Daddy Account Book",
+  "id": "daddy-account-book",
+  "name": "Daddy 가계부",
   "short_name": "Daddy 가계부",
   "description": "우리 가족 가계부 - 수입/지출/이체 기록과 통계",
   "start_url": "./index.html",
