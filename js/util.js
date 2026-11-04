@@ -38,6 +38,18 @@ export const won = (n) => {
 
 export const wonUnit = (n) => won(n) + '원';
 
+// 달력처럼 칸이 좁은 곳에서 쓰는 짧은 표기. 1,234,567 -> 123만
+export function wonShort(n) {
+  const v = Math.abs(Math.round(n));
+  const sign = n < 0 ? '-' : '';
+  if (v < 10000) return sign + v.toLocaleString('ko-KR');
+  if (v < 100000000) {
+    const m = v / 10000;
+    return sign + (m < 100 ? m.toFixed(1).replace(/\.0$/, '') : Math.round(m)) + '만';
+  }
+  return sign + (v / 100000000).toFixed(1).replace(/\.0$/, '') + '억';
+}
+
 // '13:05' -> '오후 1:05'
 export function ampm(hhmm) {
   const [h, m] = hhmm.split(':').map(Number);

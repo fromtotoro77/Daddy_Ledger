@@ -63,7 +63,7 @@ export function byCategory(txs, type) {
         return {
           categoryId,
           name: cat ? cat.name : '분류없음',
-          emoji: cat ? cat.emoji : '📌',
+          icon: cat ? cat.icon : 'tag',
           amount,
           ratio: total ? amount / total : 0,
         };

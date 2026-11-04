@@ -3,11 +3,12 @@
 import * as store from './store.js';
 import * as calc from './calc.js';
 import {
-  won, wonUnit, ampm, parseYmd, ymd, DOW, daysInMonth, pad2, esc, uid, nowIso,
+  won, wonUnit, wonShort, ampm, parseYmd, ymd, DOW, daysInMonth, pad2, esc, uid, nowIso,
 } from './util.js';
+import { icon } from './icons.js';
 import { openModal, closeModal, toast, confirmAsk } from './ui.js';
 
-const emptyBox = (msg) => `<div class="empty"><span class="big">🐱</span>${msg}</div>`;
+const emptyBox = (msg) => `<div class="empty"><span class="big">${icon('inbox', 40)}</span>${msg}</div>`;
 
 /* ---------- 일일 ---------- */
 
@@ -43,8 +44,8 @@ function txRow(t) {
   const amtCls = t.type === 'income' ? 'income' : isTransfer ? '' : 'expense';
 
   const left = isTransfer
-    ? '<i>🔁</i><span>이체</span>'
-    : `<i>${cat ? cat.emoji : '📌'}</i><span>${esc(cat ? cat.name : '분류없음')}</span>`;
+    ? `${icon('transfer', 18)}<span>이체</span>`
+    : `${icon(cat ? cat.icon : 'tag', 18)}<span>${esc(cat ? cat.name : '분류없음')}</span>`;
 
   const assetName = isTransfer
     ? `${store.assetById(t.fromAssetId)?.name ?? '-'} → ${store.assetById(t.toAssetId)?.name ?? '-'}`
@@ -96,14 +97,13 @@ export function renderCalendar(view, ctx) {
       key === today ? 'today' : '',
     ].filter(Boolean).join(' ');
 
-    const label = (d.getDate() === 1) ? `${d.getMonth() + 1}.1` : d.getDate();
+    // 칸이 좁으니 두 줄까지만. 순액은 일일 탭에서 본다.
     const lines = v ? [
-      v.income ? `<span class="i income">${won(v.income)}</span>` : '',
-      v.expense ? `<span class="e expense">${won(v.expense)}</span>` : '',
-      (v.income && v.expense) ? `<span class="n">${won(v.income - v.expense)}</span>` : '',
+      v.income ? `<span class="amt income">${wonShort(v.income)}</span>` : '',
+      v.expense ? `<span class="amt expense">${wonShort(v.expense)}</span>` : '',
     ].join('') : '';
 
-    grid += `<button class="cal-cell ${cls}" data-date="${key}"><span class="d">${label}</span>${lines}</button>`;
+    grid += `<button class="cal-cell ${cls}" data-date="${key}"><span class="d">${d.getDate()}</span>${lines}</button>`;
   }
 
   view.innerHTML = `<div class="cal-dow">${dowHead}</div><div class="cal-grid">${grid}</div>`;
@@ -165,7 +165,7 @@ export function renderSettle(view, ctx) {
 
   view.innerHTML = `
     <div class="card">
-      <div class="card-head">💰 자산<span class="range">${from.replace(/-/g, '.')} ~ ${to.replace(/-/g, '.')}</span></div>
+      <div class="card-head">${icon('coins', 19)} 자산<span class="range">${from.replace(/-/g, '.')} ~ ${to.replace(/-/g, '.')}</span></div>
       <div class="kv"><span class="k">전월대비 지출<small>(당월/전월)</small></span>
         <span class="v">${s.vsPrev === null ? '-' : s.vsPrev + '%'}</span></div>
       <div class="kv"><span class="k">지출<small>(현금, 은행)</small></span>
@@ -175,7 +175,7 @@ export function renderSettle(view, ctx) {
       <div class="kv"><span class="k">이체<small>(현금, 은행→)</small></span>
         <span class="v">${wonUnit(s.transferOut)}</span></div>
     </div>
-    <button class="btn-wide" id="btnCsv">📄 이 달 내역 파일로 내보내기</button>`;
+    <button class="btn-wide icon-line" id="btnCsv">${icon('file', 18)} 이 달 내역 파일로 내보내기</button>`;
 
   view.querySelector('#btnCsv').addEventListener('click', () => ctx.onExportCsv(from, to));
 }

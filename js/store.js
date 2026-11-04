@@ -6,15 +6,15 @@ import * as db from './db.js';
 import { uid, nowIso, ymd, hm } from './util.js';
 
 export const DEFAULT_EXPENSE_CATS = [
-  ['식비', '🍚'], ['교통', '🚌'], ['문화생활', '🎬'], ['패션/미용', '👗'],
-  ['경조사비', '🎁'], ['마트', '🛒'], ['편의점', '🏪'], ['생활용품', '🧻'],
-  ['주거/통신', '🏠'], ['건강', '💊'], ['교육', '📚'], ['부모님', '👪'],
-  ['기타', '📌'],
+  ['식비', 'food'], ['교통', 'bus'], ['문화생활', 'film'], ['패션/미용', 'shirt'],
+  ['경조사비', 'gift'], ['마트', 'cart'], ['편의점', 'store'], ['생활용품', 'box'],
+  ['주거/통신', 'home'], ['건강', 'heart'], ['교육', 'book'], ['부모님', 'users'],
+  ['기타', 'tag'],
 ];
 
 export const DEFAULT_INCOME_CATS = [
-  ['월급', '💰'], ['부수입', '💵'], ['용돈', '🧧'],
-  ['상여', '🎉'], ['금융소득', '📈'], ['기타', '📌'],
+  ['월급', 'wallet'], ['부수입', 'coins'], ['용돈', 'envelope'],
+  ['상여', 'award'], ['금융소득', 'trend'], ['기타', 'tag'],
 ];
 
 export const DEFAULT_GROUPS = [
@@ -37,6 +37,7 @@ export async function init() {
   const groups = await db.getAll(db.S.GROUP);
   if (!groups.length) await seed();
   await refresh();
+  await migrateIcons();
   db.requestPersist();
 }
 
@@ -54,19 +55,33 @@ async function seed() {
   await db.putAll(db.S.ASSET, assets);
 
   const cats = [
-    ...DEFAULT_EXPENSE_CATS.map(([name, emoji], i) => mkCat('expense', name, emoji, i)),
-    ...DEFAULT_INCOME_CATS.map(([name, emoji], i) => mkCat('income', name, emoji, i)),
+    ...DEFAULT_EXPENSE_CATS.map(([name, ic], i) => mkCat('expense', name, ic, i)),
+    ...DEFAULT_INCOME_CATS.map(([name, ic], i) => mkCat('income', name, ic, i)),
   ];
   await db.putAll(db.S.CAT, cats);
 
   await db.putAll(db.S.SET, Object.entries(DEFAULT_SETTINGS).map(([key, value]) => ({ key, value })));
 }
 
-function mkCat(type, name, emoji, order) {
+function mkCat(type, name, icon, order) {
   return {
-    id: uid(), type, name, emoji, order,
+    id: uid(), type, name, icon, order,
     hidden: false, createdAt: nowIso(), updatedAt: nowIso(), deletedAt: null,
   };
+}
+
+// 이모지를 쓰던 시절에 만들어진 분류에 선 아이콘을 붙여 준다.
+async function migrateIcons() {
+  const byName = new Map([...DEFAULT_EXPENSE_CATS, ...DEFAULT_INCOME_CATS]);
+  const fix = cache.cats.filter((c) => !c.icon);
+  if (!fix.length) return;
+  fix.forEach((c) => {
+    c.icon = byName.get(c.name) || 'tag';
+    delete c.emoji;
+    c.updatedAt = nowIso();
+  });
+  await db.putAll(db.S.CAT, fix);
+  await refresh();
 }
 
 export async function refresh() {

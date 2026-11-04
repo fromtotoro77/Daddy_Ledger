@@ -2,6 +2,7 @@
 
 import * as store from './store.js';
 import { el, won, ampm, parseYmd, DOW } from './util.js';
+import { icon, kindIcon } from './icons.js';
 import { openModal, closeModal, toast, confirmAsk } from './ui.js';
 import { pushSheet, popSheet } from './nav.js';
 
@@ -36,6 +37,14 @@ export function setup(onSavedCallback) {
 
   E.close.addEventListener('click', () => hide());
   E.del.addEventListener('click', onDelete);
+
+  // PC 크롬은 날짜 입력의 달력 아이콘을 눌러야만 달력이 열린다.
+  // 글자 어디를 눌러도 열리게 직접 띄운다. (폰은 겹쳐 둔 입력만으로도 열린다)
+  el('#fDate').addEventListener('click', (e) => {
+    const input = e.target.closest('.dt-btn')?.querySelector('input');
+    if (!input || !input.showPicker) return;
+    try { input.showPicker(); } catch (_) { /* 이미 열려 있으면 무시 */ }
+  });
 
   E.catRow.addEventListener('click', pickCategory);
   E.assetRow.addEventListener('click', () => pickAsset('main'));
@@ -135,7 +144,7 @@ function paintAmount() {
 
 function paintPickers() {
   const cat = store.catById(tx.categoryId);
-  E.catText.textContent = cat ? `${cat.emoji} ${cat.name}` : '선택';
+  E.catText.textContent = cat ? cat.name : '선택';
   E.catText.classList.toggle('dim', !cat);
 
   const mainId = tx.type === 'transfer' ? tx.fromAssetId : tx.assetId;
@@ -187,7 +196,7 @@ function pickCategory() {
   grid.className = 'pick-grid';
   grid.innerHTML = list.map((c) => `
     <button class="pick-item ${c.id === tx.categoryId ? 'is-on' : ''}" data-id="${c.id}">
-      <i>${c.emoji}</i><span>${c.name}</span>
+      ${icon(c.icon, 24)}<span>${c.name}</span>
     </button>`).join('');
 
   const { close } = openModal({ title: tx.type === 'income' ? '수입 분류' : '지출 분류', body: grid });
@@ -210,7 +219,7 @@ function pickAsset(which) {
   grid.innerHTML = list.map((a) => {
     const g = store.groupById(a.groupId);
     return `<button class="pick-item ${a.id === curId ? 'is-on' : ''}" data-id="${a.id}">
-        <i>${g?.kind === 'card' ? '💳' : g?.kind === 'bank' ? '🏦' : '💵'}</i><span>${a.name}</span>
+        ${icon(kindIcon(g?.kind), 24)}<span>${a.name}</span>
       </button>`;
   }).join('');
 

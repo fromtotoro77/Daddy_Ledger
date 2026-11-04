@@ -1,46 +1,61 @@
 // 통계 탭. 분류 비중 도넛 + 분류별 목록.
-// 색은 다크 배경에서 검증된 기준 팔레트를 '순서 그대로' 쓴다.
-// 순서 자체가 색각 이상 구분을 보장하는 장치라 섞거나 돌려쓰지 않는다.
-// 8번째부터는 새 색을 만들지 않고 '그 외'로 묶는다.
+//
+// 색에 대하여:
+// 앱 전체가 모노톤이라 차트도 흑백 단계로 그린다. 밝은 쪽부터 금액이 큰 분류에 준다.
+// 단계는 눈에 고르게 보이도록 밝기를 균등하게 나눴고(OKLab 기준),
+// 가장 어두운 단계도 배경과 2:1 이상 대비를 지켜 사라지지 않게 했다.
+// 단계가 촘촘해질수록 옆 조각끼리 구분이 어려워지므로,
+// 조각 사이 2px 간격과 아래 목록의 이름·금액이 구분을 받쳐 준다.
 
 import * as store from './store.js';
 import * as calc from './calc.js';
 import { won, wonUnit, esc, ampm } from './util.js';
+import { icon } from './icons.js';
 import { openModal } from './ui.js';
 
-const SERIES = [
-  'var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)',
-  'var(--series-5)', 'var(--series-6)', 'var(--series-7)',
+// 밝은 순 8단계. 앞 7개는 이름이 붙는 조각, 마지막은 '그 외'.
+// 배경이 거의 검정이라 밝은 회색은 눈을 찌른다. 중간~어두운 쪽으로 내려 잡았고,
+// 가장 어두운 단계도 표면과 2:1 대비를 지켜 사라지지 않는다.
+const G = [
+  '#b1b1b7', '#a1a1a7', '#929298', '#838389',
+  '#747479', '#66666c', '#585860', '#4a4a52',
 ];
-const REST = 'var(--series-rest)';
-const MAX_SLICES = 7;
+
+const MAX_SLICES = G.length - 1;
+const REST_SLOT = G.length - 1;
 
 export function renderStats(view, ctx) {
   const { total, rows } = calc.byCategory(ctx.rangeTxs, ctx.statsType);
 
   if (!total) {
-    view.innerHTML = '<div class="empty"><span class="big">🐱</span>내역이 없습니다.</div>';
+    view.innerHTML = `<div class="empty"><span class="big">${icon('inbox', 40)}</span>내역이 없습니다.</div>`;
     return;
   }
 
-  // 8번째부터는 '그 외'로 접는다.
   const head = rows.slice(0, MAX_SLICES);
   const tail = rows.slice(MAX_SLICES);
-  const slices = head.map((r, i) => ({ ...r, color: SERIES[i] }));
+
+  const slices = head.map((r, i) => ({ ...r, slot: i }));
   if (tail.length) {
     slices.push({
       categoryId: null,
       name: `그 외 ${tail.length}개`,
-      emoji: '▫️',
+      icon: 'dots',
       amount: tail.reduce((a, b) => a + b.amount, 0),
       ratio: tail.reduce((a, b) => a + b.ratio, 0),
-      color: REST,
+      slot: REST_SLOT,
     });
   }
 
+  // 목록에는 묶지 않고 모든 분류를 그대로 보여 준다.
+  const legend = [
+    ...head.map((r, i) => ({ ...r, slot: i })),
+    ...tail.map((r) => ({ ...r, slot: REST_SLOT })),
+  ];
+
   view.innerHTML = `
     <div class="donut-wrap">${donut(slices, total)}</div>
-    <div class="legend">${slices.map(legendRow).join('')}</div>`;
+    <div class="legend">${legend.map(legendRow).join('')}</div>`;
 
   view.querySelectorAll('.legend-row[data-id]').forEach((n) => {
     n.addEventListener('click', () => openDrill(n.dataset.id, ctx));
@@ -48,20 +63,21 @@ export function renderStats(view, ctx) {
 }
 
 function legendRow(s) {
-  const pct = Math.round(s.ratio * 100);
   return `
     <div class="legend-row" ${s.categoryId ? `data-id="${s.categoryId}"` : ''}>
-      <span class="dot" style="background:${s.color}"></span>
-      <span class="pct">${pct}%</span>
-      <span class="nm">${s.emoji} ${esc(s.name)}</span>
+      <span class="dot" style="background:${G[s.slot]}"></span>
+      <span class="pct">${Math.round(s.ratio * 100)}%</span>
+      <span class="nm">${icon(s.icon, 18)}${esc(s.name)}</span>
       <span class="am">${wonUnit(s.amount)}</span>
     </div>`;
 }
 
 function donut(slices, total) {
-  const R = 76, SW = 34, CX = 120, CY = 120;
+  // 좌우로 넉넉히 둔다. 라벨이 도넛 바깥에 붙으므로 폭이 모자라면 글자가 잘린다.
+  const W = 340, H = 258;
+  const R = 74, SW = 32, CX = W / 2, CY = 124;
   const C = 2 * Math.PI * R;
-  const GAP = 2;                      // 조각 사이 2px 간격
+  const GAP = 2;
   const single = slices.length === 1;
 
   let acc = 0;
@@ -70,37 +86,43 @@ function donut(slices, total) {
     const off = -acc;
     acc += C * s.ratio;
     return `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none"
-        stroke="${s.color}" stroke-width="${SW}"
+        stroke="${G[s.slot]}" stroke-width="${SW}"
         stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}"
         stroke-dashoffset="${off.toFixed(2)}" />`;
   }).join('');
 
   // 조각이 4개 이하면 이름을 도넛 옆에 바로 붙인다. 많아지면 아래 목록이 그 역할을 한다.
+  // 이름과 퍼센트를 두 줄로 나눠야 '패션/미용' 같은 긴 이름도 폭을 넘지 않는다.
+  const PAD = 6;
   let labels = '';
   if (slices.length <= 4) {
     let a = 0;
     labels = slices.map((s) => {
       const mid = (a + s.ratio / 2) * 2 * Math.PI - Math.PI / 2;
       a += s.ratio;
-      const lx = CX + Math.cos(mid) * (R + 30);
-      const ly = CY + Math.sin(mid) * (R + 30);
-      const anchor = Math.cos(mid) < -0.1 ? 'end' : Math.cos(mid) > 0.1 ? 'start' : 'middle';
-      return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}"
-          font-size="12" fill="#8b8f9a">${esc(s.name)} ${Math.round(s.ratio * 100)}%</text>`;
+      const cos = Math.cos(mid);
+      const anchor = cos < -0.15 ? 'end' : cos > 0.15 ? 'start' : 'middle';
+      let lx = CX + cos * (R + 24);
+      const ly = CY + Math.sin(mid) * (R + 24);
+      lx = Math.min(W - PAD, Math.max(PAD, lx));
+      return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-size="12">
+          <tspan x="${lx.toFixed(1)}" fill="#c8c8cd">${esc(s.name)}</tspan>
+          <tspan x="${lx.toFixed(1)}" dy="15" fill="#8b8b90">${Math.round(s.ratio * 100)}%</tspan>
+        </text>`;
     }).join('');
   }
 
   return `
-    <svg viewBox="0 0 240 240" width="240" height="240" role="img"
+    <svg viewBox="0 0 ${W} ${H}" width="100%" role="img"
          aria-label="분류별 비중 도넛 차트">
       <g transform="rotate(-90 ${CX} ${CY})">${arcs}</g>
       ${labels}
-      <text x="${CX}" y="${CY - 4}" text-anchor="middle" font-size="13" fill="#8b8f9a">합계</text>
-      <text x="${CX}" y="${CY + 20}" text-anchor="middle" font-size="19" font-weight="700" fill="#eceef2">${won(total)}</text>
+      <text x="${CX}" y="${CY - 4}" text-anchor="middle" font-size="13" fill="#8b8b90">합계</text>
+      <text x="${CX}" y="${CY + 20}" text-anchor="middle" font-size="19" font-weight="700" fill="#f4f4f5">${won(total)}</text>
     </svg>`;
 }
 
-// 분류를 누르면 그 분류의 내역을 보여준다.
+// 분류를 누르면 그 분류의 내역을 보여 준다.
 function openDrill(categoryId, ctx) {
   const cat = store.catById(categoryId);
   const list = ctx.rangeTxs
@@ -123,5 +145,5 @@ function openDrill(categoryId, ctx) {
         <span class="amt ${ctx.statsType === 'income' ? 'income' : 'expense'}">${won(t.amount)}원</span>
       </div>`).join('')}`;
 
-  openModal({ title: `${cat ? cat.emoji + ' ' + cat.name : '내역'}`, body });
+  openModal({ title: cat ? cat.name : '내역', body });
 }

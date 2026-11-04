@@ -3,6 +3,7 @@
 import * as store from './store.js';
 import { APP_VERSION } from './version.js';
 import { esc, uid, nowIso, won } from './util.js';
+import { icon, ICON_NAMES } from './icons.js';
 import { openModal, closeModal, toast, confirmAsk } from './ui.js';
 import { exportBackup, importBackup } from './backup.js';
 
@@ -11,10 +12,10 @@ export function renderMore(view, ctx) {
   const lastText = last ? new Date(last).toLocaleDateString('ko-KR') : '없음';
 
   view.innerHTML = `
-    <button class="menu-row" data-go="cat">🏷 분류 관리<span class="rt">›</span></button>
-    <button class="menu-row" data-go="asset">💳 자산 관리<span class="rt">›</span></button>
-    <button class="menu-row" data-go="pref">⚙ 설정<span class="rt">›</span></button>
-    <button class="menu-row" data-go="backup">💾 백업 / 복원<span class="rt">마지막 ${lastText} ›</span></button>
+    <button class="menu-row" data-go="cat">${icon('tag')} 분류 관리<span class="rt">›</span></button>
+    <button class="menu-row" data-go="asset">${icon('card')} 자산 관리<span class="rt">›</span></button>
+    <button class="menu-row" data-go="pref">${icon('settings')} 설정<span class="rt">›</span></button>
+    <button class="menu-row" data-go="backup">${icon('download')} 백업 / 복원<span class="rt">마지막 ${lastText} ›</span></button>
     <div class="menu-row" style="color:var(--muted);font-size:13px">
       Daddy Account Book<span class="rt">v${APP_VERSION}</span></div>
     <div style="padding:18px 16px;color:var(--dim);font-size:12.5px;line-height:1.75">
@@ -49,7 +50,7 @@ function openCategoryManager(reload) {
       </div>
       ${list.map((c) => `
         <div class="list-row">
-          <span style="font-size:19px">${c.emoji}</span>
+          ${icon(c.icon)}
           <span class="nm" style="${c.hidden ? 'color:var(--dim);text-decoration:line-through' : ''}">${esc(c.name)}</span>
           <button class="mini" data-edit="${c.id}">수정</button>
           <button class="mini ${c.hidden ? '' : 'danger'}" data-toggle="${c.id}">${c.hidden ? '복구' : '숨김'}</button>
@@ -83,24 +84,38 @@ function openCategoryManager(reload) {
 function editCategory(cat, repaint, reload, type) {
   const isNew = !cat;
   const c = cat || {
-    id: uid(), type, name: '', emoji: '📌',
+    id: uid(), type, name: '', icon: 'tag',
     order: store.categories(type).length, hidden: false,
     createdAt: nowIso(), updatedAt: nowIso(), deletedAt: null,
   };
 
+  let picked = c.icon || 'tag';
+
   const body = document.createElement('div');
   body.innerHTML = `
-    <div class="form-row"><span>아이콘</span><input id="cEmoji" maxlength="4" value="${esc(c.emoji)}" style="max-width:90px;text-align:center;font-size:20px"></div>
     <div class="form-row"><span>이름</span><input id="cName" maxlength="20" value="${esc(c.name)}" placeholder="분류 이름"></div>
+    <div class="form-row" style="align-items:flex-start"><span>아이콘</span>
+      <div class="icon-grid" id="cIcons">
+        ${ICON_NAMES.map((n) => `
+          <button class="icon-pick ${n === picked ? 'is-on' : ''}" data-ic="${n}">${icon(n, 22)}</button>`).join('')}
+      </div>
+    </div>
     <button class="btn-wide accent" id="cSave">저장</button>`;
 
   openModal({ title: isNew ? '분류 추가' : '분류 수정', body });
+
+  body.querySelector('#cIcons').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ic]');
+    if (!b) return;
+    picked = b.dataset.ic;
+    body.querySelectorAll('.icon-pick').forEach((n) => n.classList.toggle('is-on', n === b));
+  });
 
   body.querySelector('#cSave').addEventListener('click', async () => {
     const name = body.querySelector('#cName').value.trim();
     if (!name) return toast('이름을 입력하세요.');
     c.name = name;
-    c.emoji = body.querySelector('#cEmoji').value.trim() || '📌';
+    c.icon = picked;
     await store.saveCategory(c);
     closeModal();
     repaint(); reload();
