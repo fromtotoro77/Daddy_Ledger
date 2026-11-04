@@ -227,23 +227,95 @@ function openBackup(reload) {
   const last = store.settings().lastBackupAt;
   const body = document.createElement('div');
   body.innerHTML = `
-    <div style="padding:18px 16px;color:var(--muted);font-size:13.5px;line-height:1.8">
+    <div style="padding:18px 16px 4px;color:var(--muted);font-size:13.5px;line-height:1.8">
       마지막 백업: ${last ? new Date(last).toLocaleString('ko-KR') : '없음'}<br><br>
-      내보내기를 누르면 공유 화면이 열립니다.<br>
-      거기서 <b>Synology Drive</b>를 고르면 NAS 폴더에,<br>
-      <b>Gmail</b>을 고르면 메일로 보낼 수 있습니다.
+      내보내기를 누르면 공유 화면이 열립니다. 거기서
+      <b style="color:var(--text)">Synology Drive</b>를 고르면 NAS 폴더에,
+      <b style="color:var(--text)">Gmail</b>을 고르면 메일로 보낼 수 있습니다.
     </div>
-    <button class="btn-wide accent" id="bOut">백업 내보내기</button>
-    <button class="btn-wide" id="bIn">백업 가져오기 (복원)</button>
-    <div style="padding:14px 16px;color:var(--expense);font-size:12.5px;line-height:1.7">
-      복원하면 지금 이 기기의 내역이 모두 지워지고 백업 파일의 내용으로 바뀝니다.
+
+    <button class="btn-wide accent" id="bXlsxOut">엑셀로 내보내기</button>
+    <button class="btn-wide" id="bXlsx">엑셀 파일 가져오기</button>
+    <div style="padding:10px 16px 20px;color:var(--dim);font-size:12.5px;line-height:1.7">
+      엑셀 파일 하나에 내역·메모·자산·분류·설정이 시트로 나뉘어 담깁니다.
+      열어서 눈으로 볼 수 있고, 그대로 되돌릴 수도 있습니다.<br><br>
+      가져오기는 지우지 않고 <b style="color:var(--muted)">덧붙입니다.</b>
+      같은 파일을 두 번 넣어도 중복되지 않습니다.
+      <b style="color:var(--muted)">다른 가계부 앱</b>이 내보낸 엑셀도 그대로 넣을 수 있습니다.
+    </div>
+
+    <div style="height:1px;background:var(--line);margin:0 16px"></div>
+
+    <div style="padding:18px 16px 4px;color:var(--muted);font-size:13.5px;line-height:1.8">
+      <b style="color:var(--text)">통째로 옮기기 (JSON)</b><br>
+      기기를 바꿀 때 쓰는 방식입니다. 사람이 읽기는 어렵지만 하나도 빠뜨리지 않습니다.
+    </div>
+    <button class="btn-wide" id="bOut">전체 백업 내보내기</button>
+    <button class="btn-wide" id="bIn">전체 백업 가져오기</button>
+    <div style="padding:10px 16px 20px;color:var(--expense);font-size:12.5px;line-height:1.7">
+      전체 백업을 가져오면 지금 이 기기의 내역이 모두 지워지고 파일의 내용으로 바뀝니다.
     </div>`;
 
   openModal({ title: '백업 / 복원', body });
 
+  body.querySelector('#bXlsxOut').addEventListener('click', async () => {
+    toast('엑셀 파일을 만드는 중…');
+    const { exportXlsx } = await import('./backup.js');
+    exportXlsx();
+  });
+
+  body.querySelector('#bXlsx').addEventListener('click', () => pickXlsx(reload));
+
   body.querySelector('#bOut').addEventListener('click', () => exportBackup());
+
   body.querySelector('#bIn').addEventListener('click', async () => {
     if (!await confirmAsk('지금 기기에 있는 내역이 모두 지워지고\n백업 파일의 내용으로 바뀝니다.\n\n계속할까요?', '복원')) return;
     importBackup(() => { closeModal(); reload(); });
   });
+}
+
+function pickXlsx(reload) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+  input.addEventListener('change', async () => {
+    const f = input.files && input.files[0];
+    if (!f) return;
+    toast('읽는 중…');
+    try {
+      const { importXlsx } = await import('./importxlsx.js');
+      const r = await importXlsx(f);
+      closeModal();
+      reload();
+      showImportResult(r);
+    } catch (e) {
+      toast('가져오지 못했습니다: ' + e.message);
+    }
+  });
+
+  input.click();
+}
+
+function showImportResult(r) {
+  const line = (k, v) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  const body = document.createElement('div');
+  body.innerHTML = `
+    <div class="card" style="margin:16px 12px">
+      ${line('파일에 있던 내역', `${r.total}건`)}
+      ${line('새로 추가', `${r.added}건`)}
+      ${line('이미 있어 건너뜀', `${r.duplicated}건`)}
+      ${line('읽지 못해 건너뜀', `${r.skipped}건`)}
+    </div>
+    ${r.newCategories.length ? `<div style="padding:4px 20px 10px;color:var(--muted);font-size:13px;line-height:1.8">
+      새로 만든 분류 ${r.newCategories.length}개<br>
+      <span style="color:var(--dim)">${esc(r.newCategories.join(', '))}</span></div>` : ''}
+    ${r.newAssets.length ? `<div style="padding:4px 20px 10px;color:var(--muted);font-size:13px;line-height:1.8">
+      새로 만든 자산 ${r.newAssets.length}개<br>
+      <span style="color:var(--dim)">${esc(r.newAssets.join(', '))}</span></div>` : ''}
+    <div style="padding:10px 20px 20px;color:var(--dim);font-size:12.5px;line-height:1.7">
+      새로 만든 분류의 아이콘과 자산의 시작 잔액은 더보기에서 고칠 수 있습니다.
+    </div>`;
+
+  openModal({ title: '가져오기 결과', body });
 }

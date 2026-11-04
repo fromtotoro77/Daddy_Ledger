@@ -2,8 +2,10 @@
 // 공유 시트로 넘기면 Synology Drive·Gmail·드라이브 등 원하는 곳으로 보낼 수 있다.
 
 import * as store from './store.js';
+import * as db from './db.js';
 import { ymd } from './util.js';
 import { toast } from './ui.js';
+import { buildXlsx } from './xlsxwrite.js';
 
 const stamp = () => ymd(new Date()).replace(/-/g, '');
 
@@ -21,6 +23,90 @@ async function deliver(filename, text, mime) {
     }
   }
 
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return 'downloaded';
+}
+
+const TYPE_LABEL_X = { income: '수입', expense: '지출', transfer: '이체' };
+
+// 사람이 읽을 수 있는 엑셀 백업. 거래·메모·자산·분류·설정을 시트로 나눈다.
+// 이 파일 하나로 다시 복원할 수 있다.
+export async function buildBackupXlsx() {
+  const txs = (await store.allTx())
+    .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+
+  const assetName = (id) => store.assetById(id)?.name ?? '';
+  const groupName = (a) => store.groupById(a.groupId)?.name ?? '';
+
+  const ledger = [['날짜', '시간', '수입/지출', '분류', '자산', '내용', '메모', '금액']];
+  for (const t of txs) {
+    const asset = t.type === 'transfer'
+      ? `${assetName(t.fromAssetId)} → ${assetName(t.toAssetId)}`
+      : assetName(t.assetId);
+    ledger.push([
+      t.date, t.time, TYPE_LABEL_X[t.type] || t.type,
+      store.catById(t.categoryId)?.name ?? '',
+      asset, t.title || '', t.memo || '', t.amount,
+    ]);
+  }
+
+  const memoRows = [['날짜', '제목', '내용']];
+  for (const m of await store.memos()) memoRows.push([m.date, m.title || '', m.body || '']);
+
+  const assetRows = [['그룹', '이름', '시작 잔액', '숨김']];
+  for (const a of store.assets()) {
+    assetRows.push([groupName(a), a.name, a.opening || 0, a.hidden ? 'Y' : '']);
+  }
+
+  const catRows = [['종류', '이름', '아이콘', '순서', '숨김']];
+  for (const c of store.categories()) {
+    catRows.push([c.type === 'income' ? '수입' : '지출', c.name, c.icon || 'tag', c.order ?? 0, c.hidden ? 'Y' : '']);
+  }
+
+  const s = store.settings();
+  const setRows = [
+    ['항목', '값'],
+    ['가계부 첫 화면', s.firstLedgerTab === 'calendar' ? '달력' : '일일'],
+    ['주 시작 요일', String(s.weekStart) === '1' ? '월요일' : '일요일'],
+    ['내보낸 날짜', new Date().toLocaleString('ko-KR')],
+    ['앱', 'Daddy Account Book'],
+  ];
+
+  return buildXlsx([
+    { name: '내역', rows: ledger },
+    { name: '메모', rows: memoRows },
+    { name: '자산', rows: assetRows },
+    { name: '분류', rows: catRows },
+    { name: '설정', rows: setRows },
+  ]);
+}
+
+export async function exportXlsx() {
+  const blob = await buildBackupXlsx();
+  const name = `daddy-가계부-${stamp()}.xlsx`;
+  const result = await deliverBlob(name, blob);
+  if (result === 'cancelled') return;
+  await store.setSetting('lastBackupAt', new Date().toISOString());
+  toast(result === 'shared' ? '백업을 보냈습니다.' : `백업 파일을 저장했습니다. (${name})`);
+}
+
+async function deliverBlob(filename, blob) {
+  const file = new File([blob], filename, { type: blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: filename });
+      return 'shared';
+    } catch (e) {
+      if (e && e.name === 'AbortError') return 'cancelled';
+    }
+  }
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url;
