@@ -111,6 +111,41 @@ export function renderCalendar(view, ctx) {
   view.querySelectorAll('.cal-cell').forEach((n) => {
     n.addEventListener('click', () => ctx.onPickDate(n.dataset.date));
   });
+
+  fitAmounts(view);
+}
+
+// 금액을 줄여 쓰지 않는 대신, 넘치는 칸만 글자를 낮춘다.
+// 크기는 칸 단위로 정한다. 한 칸 안에서 윗줄과 아랫줄의 크기가 다르면 보기 싫다.
+//
+// 넘침 판정에 scrollWidth를 쓰면 안 된다. 말줄임(text-overflow)이 걸린 요소는
+// 이미 잘린 상태라 scrollWidth가 clientWidth와 같아져 넘침을 놓친다.
+// 그래서 캔버스로 글자 폭을 직접 잰다.
+const MAX_AMT = 11;
+const MIN_AMT = 7;
+let measurer = null;
+
+function fitAmounts(view) {
+  if (!measurer) measurer = document.createElement('canvas').getContext('2d');
+
+  view.querySelectorAll('.cal-cell').forEach((cell) => {
+    const amts = Array.from(cell.querySelectorAll('.amt'));
+    if (!amts.length) return;
+
+    const family = getComputedStyle(amts[0]).fontFamily;
+    const avail = cell.clientWidth - 6; // 칸 여백 + 금액 오른쪽 여백
+
+    const fits = (size) => amts.every((n) => {
+      measurer.font = `600 ${size}px ${family}`;
+      // 자간 -0.3px 만큼 실제로는 더 좁게 그려진다.
+      const w = measurer.measureText(n.textContent).width - (n.textContent.length - 1) * 0.3;
+      return w <= avail;
+    });
+
+    let size = MAX_AMT;
+    while (size > MIN_AMT && !fits(size)) size -= 0.5;
+    amts.forEach((n) => { n.style.fontSize = `${size}px`; });
+  });
 }
 
 /* ---------- 월별 ---------- */

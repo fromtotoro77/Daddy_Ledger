@@ -25,6 +25,10 @@
     --accent: #d4d4d8;
     --on-accent: #0c0c0e;
 
+    /* Daddy Radio의 단일 레드. 금액에는 쓰지 않는다.
+       "지금"(오늘) · "지금 고른 것"(선택) · "지금 할 일"(등록)에만 붙인다. */
+    --point: #f43f5e;
+
     /* 차트도 모노톤. 실제 단계 값은 js/stats.js 가 들고 있다.
        이 배경에서 구분되는 회색은 4단계가 한계라, 사선 무늬를 더해 8가지를 만든다. */
 
@@ -133,7 +137,7 @@ body {
     inset: 0;
     width: 40%;
     border-radius: 2px;
-    background: var(--accent);
+    background: var(--point);
     animation: splash-slide 1.1s ease-in-out infinite;
 }
 
@@ -227,7 +231,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
     left: 14%; right: 14%; bottom: 0;
     height: 3px;
     border-radius: 2px 2px 0 0;
-    background: var(--accent);
+    background: var(--point);
 }
 
 .subtabs .title {
@@ -374,7 +378,7 @@ main {
 .cal-dow {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    padding: 10px 6px 2px;
+    padding: 10px 3px 2px;
 }
 
 .cal-dow span {
@@ -392,7 +396,7 @@ main {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     row-gap: 2px;
-    padding: 4px 6px 14px;
+    padding: 4px 3px 14px;
 }
 
 /* 달력은 남는 아래 공간까지 채운다. 빈 자리를 남겨 둘 이유가 없다. */
@@ -440,20 +444,20 @@ main {
 .cal-cell.sun .d { color: var(--expense); }
 
 .cal-cell.today .d {
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--point);
+    color: #fff;
     font-weight: 700;
 }
 
-/* 금액을 줄여 쓰지 않으므로 좁은 칸에 아홉 자리까지 들어가야 한다.
-   자간을 좁히고 칸의 좌우 여백을 거의 없앤다. */
+/* 금액을 줄여 쓰지 않는다. 기본 11px로 두고, 칸을 넘치는 칸만
+   스크립트가 그 줄의 글자 크기를 낮춰 숫자를 온전히 보여 준다. */
 .cal-cell .amt {
     max-width: 100%;
     text-align: right;
     padding-right: 2px;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
-    letter-spacing: -.5px;
+    letter-spacing: -.3px;
     font-variant-numeric: tabular-nums;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -621,10 +625,10 @@ main {
     width: 60px;
     height: 60px;
     border-radius: 50%;
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--point);
+    color: #fff;
     font-size: 0;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+    box-shadow: 0 8px 22px rgba(244, 63, 94, .28), 0 4px 10px rgba(0, 0, 0, .5);
     z-index: 20;
 }
 
@@ -635,7 +639,7 @@ main {
     position: absolute;
     left: 50%;
     top: 50%;
-    background: var(--on-accent);
+    background: #fff;
     border-radius: 2px;
     transform: translate(-50%, -50%);
 }
@@ -833,8 +837,8 @@ main {
 }
 
 .pick-item .ic { color: var(--text); }
-.pick-item.is-on { border-color: var(--accent); background: #232328; }
-.pick-item.is-on .ic { color: var(--accent); }
+.pick-item.is-on { border-color: var(--point); background: #231b1e; }
+.pick-item.is-on .ic { color: var(--point); }
 
 /* 관리 화면의 입력 줄 */
 
@@ -915,9 +919,9 @@ main {
 }
 
 .icon-pick.is-on {
-    border-color: var(--accent);
-    color: var(--accent);
-    background: #232328;
+    border-color: var(--point);
+    color: var(--point);
+    background: #231b1e;
 }
 
 /* 토스트 */
