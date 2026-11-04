@@ -1,0 +1,281 @@
+// 등록 화면. 수입/지출/이체가 같은 구성을 쓰고, 상태에 따라 줄을 숨기되 자리는 남긴다.
+
+import * as store from './store.js';
+import { el, won, ampm, parseYmd, DOW } from './util.js';
+import { openModal, closeModal, toast, confirmAsk } from './ui.js';
+import { pushSheet, popSheet } from './nav.js';
+
+let tx = null;          // 편집 중인 거래
+let amountStr = '0';    // 금액 입력 버퍼
+let pendingOp = null;   // '+' | '-'
+let pendingVal = 0;
+let onDone = null;
+
+const E = {};
+
+export function setup(onSavedCallback) {
+  onDone = onSavedCallback;
+
+  E.sheet = el('#entry');
+  E.close = el('#entryClose');
+  E.del = el('#entryDelete');
+  E.dateText = el('#fDateText');
+  E.amountText = el('#fAmountText');
+  E.catRow = el('#fCategory');
+  E.catText = el('#fCategoryText');
+  E.assetRow = el('#fAsset');
+  E.assetLabel = el('#fAssetLabel');
+  E.assetText = el('#fAssetText');
+  E.asset2Row = el('#fAsset2');
+  E.asset2Text = el('#fAsset2Text');
+  E.title = el('#fTitle');
+  E.memo = el('#fMemo');
+  E.pickDate = el('#pickDate');
+  E.pickTime = el('#pickTime');
+
+  E.close.addEventListener('click', () => hide());
+  E.del.addEventListener('click', onDelete);
+
+  el('#fDate').addEventListener('click', (e) => {
+    const part = e.target.closest('[data-part]')?.dataset.part;
+    if (part === 'time') openTime(); else openDate();
+  });
+
+  E.catRow.addEventListener('click', pickCategory);
+  E.assetRow.addEventListener('click', () => pickAsset('main'));
+  E.asset2Row.addEventListener('click', () => pickAsset('to'));
+
+  el('.typetabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-type]');
+    if (!b) return;
+    setType(b.dataset.type);
+  });
+
+  el('#keypad').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-k]');
+    if (b) onKey(b.dataset.k);
+  });
+
+  E.pickDate.addEventListener('change', () => {
+    if (E.pickDate.value) { tx.date = E.pickDate.value; paintDate(); }
+  });
+  E.pickTime.addEventListener('change', () => {
+    if (E.pickTime.value) { tx.time = E.pickTime.value; paintDate(); }
+  });
+
+  E.title.addEventListener('input', () => { tx.title = E.title.value; });
+  E.memo.addEventListener('input', () => { tx.memo = E.memo.value; });
+}
+
+export function open(existing = null, defaultDate = null) {
+  const wasHidden = E.sheet.hidden;
+  tx = existing ? { ...existing } : store.newTx('expense');
+  if (!existing && defaultDate) tx.date = defaultDate;
+
+  amountStr = existing ? String(existing.amount) : '0';
+  pendingOp = null;
+  pendingVal = 0;
+
+  E.title.value = tx.title || '';
+  E.memo.value = tx.memo || '';
+  E.del.classList.toggle('hidden-slot', !existing);
+
+  paintType();
+  paintDate();
+  paintAmount();
+  paintPickers();
+
+  E.sheet.hidden = false;
+  if (wasHidden) pushSheet();
+}
+
+export const isOpen = () => !E.sheet.hidden;
+
+// silent=true 는 뒤로가기로 닫히는 경우.
+export function hide(silent = false) {
+  if (E.sheet.hidden) return;
+  E.sheet.hidden = true;
+  tx = null;
+  if (!silent) popSheet();
+}
+
+/* ---------- 화면 반영 ---------- */
+
+function setType(type) {
+  tx.type = type;
+  // 종류가 바뀌면 분류는 유효하지 않으므로 비운다.
+  tx.categoryId = null;
+  paintType();
+  paintPickers();
+}
+
+function paintType() {
+  document.querySelectorAll('.typetabs button').forEach((b) => {
+    b.classList.toggle('is-on', b.dataset.type === tx.type);
+  });
+  const isTransfer = tx.type === 'transfer';
+  // 이체에는 분류가 없다. 줄을 없애지 않고 숨기기만 해서 높이를 유지한다.
+  E.catRow.classList.toggle('hidden-slot', isTransfer);
+  E.asset2Row.classList.toggle('hidden-slot', !isTransfer);
+  E.assetLabel.textContent = isTransfer ? '출금' : '자산';
+  E.amountText.className = tx.type === 'income' ? 'income' : (isTransfer ? '' : 'expense');
+}
+
+function paintDate() {
+  const d = parseYmd(tx.date);
+  const label = `${tx.date.replace(/-/g, '.')} (${DOW[d.getDay()]})`;
+  E.dateText.innerHTML =
+    `<em data-part="date">${label}</em><em data-part="time" class="t">${ampm(tx.time)}</em>`;
+}
+
+function paintAmount() {
+  const shown = pendingOp
+    ? `${won(pendingVal)} ${pendingOp === '+' ? '+' : '−'} ${won(Number(amountStr))}`
+    : won(Number(amountStr));
+  E.amountText.textContent = shown;
+}
+
+function paintPickers() {
+  const cat = store.catById(tx.categoryId);
+  E.catText.textContent = cat ? `${cat.emoji} ${cat.name}` : '선택';
+  E.catText.classList.toggle('dim', !cat);
+
+  const mainId = tx.type === 'transfer' ? tx.fromAssetId : tx.assetId;
+  const a1 = store.assetById(mainId);
+  E.assetText.textContent = a1 ? a1.name : '선택';
+  E.assetText.classList.toggle('dim', !a1);
+
+  const a2 = store.assetById(tx.toAssetId);
+  E.asset2Text.textContent = a2 ? a2.name : '선택';
+  E.asset2Text.classList.toggle('dim', !a2);
+}
+
+/* ---------- 입력 ---------- */
+
+function openDate() {
+  E.pickDate.value = tx.date;
+  if (E.pickDate.showPicker) { try { E.pickDate.showPicker(); return; } catch (_) {} }
+  E.pickDate.click();
+}
+
+function openTime() {
+  E.pickTime.value = tx.time;
+  if (E.pickTime.showPicker) { try { E.pickTime.showPicker(); return; } catch (_) {} }
+  E.pickTime.click();
+}
+
+function onKey(k) {
+  if (k === 'save') return save();
+
+  if (k === 'back') {
+    amountStr = amountStr.length > 1 ? amountStr.slice(0, -1) : '0';
+  } else if (k === '+' || k === '-') {
+    pendingVal = applyOp();
+    pendingOp = k;
+    amountStr = '0';
+  } else if (k === '=') {
+    const v = applyOp();
+    pendingOp = null;
+    pendingVal = 0;
+    amountStr = String(Math.max(0, v));
+  } else {
+    // 금액은 정수(원)만. 앞자리 0은 버린다.
+    const next = (amountStr === '0' ? '' : amountStr) + k;
+    if (next.replace(/^0+/, '').length <= 12) amountStr = next.replace(/^0+(?=\d)/, '');
+  }
+  paintAmount();
+}
+
+function applyOp() {
+  const cur = Number(amountStr);
+  if (pendingOp === '+') return pendingVal + cur;
+  if (pendingOp === '-') return pendingVal - cur;
+  return cur;
+}
+
+function pickCategory() {
+  if (tx.type === 'transfer') return;
+  const list = store.visibleCategories(tx.type);
+
+  const grid = document.createElement('div');
+  grid.className = 'pick-grid';
+  grid.innerHTML = list.map((c) => `
+    <button class="pick-item ${c.id === tx.categoryId ? 'is-on' : ''}" data-id="${c.id}">
+      <i>${c.emoji}</i><span>${c.name}</span>
+    </button>`).join('');
+
+  const { close } = openModal({ title: tx.type === 'income' ? '수입 분류' : '지출 분류', body: grid });
+
+  grid.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-id]');
+    if (!b) return;
+    tx.categoryId = b.dataset.id;
+    paintPickers();
+    closeModal();
+  });
+}
+
+function pickAsset(which) {
+  const list = store.visibleAssets();
+  const curId = which === 'to' ? tx.toAssetId : (tx.type === 'transfer' ? tx.fromAssetId : tx.assetId);
+
+  const grid = document.createElement('div');
+  grid.className = 'pick-grid';
+  grid.innerHTML = list.map((a) => {
+    const g = store.groupById(a.groupId);
+    return `<button class="pick-item ${a.id === curId ? 'is-on' : ''}" data-id="${a.id}">
+        <i>${g?.kind === 'card' ? '💳' : g?.kind === 'bank' ? '🏦' : '💵'}</i><span>${a.name}</span>
+      </button>`;
+  }).join('');
+
+  const title = which === 'to' ? '입금 자산' : (tx.type === 'transfer' ? '출금 자산' : '자산');
+  openModal({ title, body: grid });
+
+  grid.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-id]');
+    if (!b) return;
+    if (which === 'to') tx.toAssetId = b.dataset.id;
+    else if (tx.type === 'transfer') tx.fromAssetId = b.dataset.id;
+    else tx.assetId = b.dataset.id;
+    paintPickers();
+    closeModal();
+  });
+}
+
+/* ---------- 저장 / 삭제 ---------- */
+
+async function save() {
+  const amount = Math.max(0, applyOp());
+  if (!amount) return toast('금액을 입력하세요.');
+
+  if (tx.type === 'transfer') {
+    if (!tx.fromAssetId || !tx.toAssetId) return toast('출금과 입금 자산을 선택하세요.');
+    if (tx.fromAssetId === tx.toAssetId) return toast('출금과 입금 자산이 같습니다.');
+    tx.categoryId = null;
+    tx.assetId = null;
+  } else {
+    if (!tx.categoryId) return toast('분류를 선택하세요.');
+    if (!tx.assetId) return toast('자산을 선택하세요.');
+    tx.fromAssetId = null;
+    tx.toAssetId = null;
+  }
+
+  tx.amount = amount;
+  tx.title = E.title.value.trim();
+  tx.memo = E.memo.value.trim();
+
+  await store.saveTx(tx);
+  hide();
+  toast('저장했습니다.');
+  if (onDone) onDone();
+}
+
+async function onDelete() {
+  if (E.del.classList.contains('hidden-slot')) return;
+  const ok = await confirmAsk('이 내역을 삭제할까요?', '삭제');
+  if (!ok) return;
+  await store.removeTx(tx.id);
+  hide();
+  toast('삭제했습니다.');
+  if (onDone) onDone();
+}

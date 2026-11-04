@@ -1,0 +1,264 @@
+// 화면 전환과 상태를 담당한다. 집계는 calc.js, 데이터는 store.js가 맡는다.
+
+import * as store from './store.js';
+import * as calc from './calc.js';
+import * as entry from './entry.js';
+import * as ledger from './ledger.js';
+import { renderStats } from './stats.js';
+import { renderAssets, assetsSummary } from './assets.js';
+import { renderMore } from './more.js';
+import { exportCsv } from './backup.js';
+import { APP_VERSION } from './version.js';
+import { el, won, pad2, monthBounds, shiftMonth, ymd, keepScroll } from './util.js';
+import { modalOpen, closeModal } from './ui.js';
+import { registerCloser } from './nav.js';
+
+const LEDGER_TABS = [
+  ['daily', '일일'], ['calendar', '달력'], ['monthly', '월별'],
+  ['settle', '결산'], ['memo', '메모'],
+];
+
+const now = new Date();
+const state = {
+  tab: 'ledger',
+  sub: 'daily',
+  year: now.getFullYear(),
+  month: now.getMonth() + 1,
+  statsType: 'expense',
+};
+
+let allTxs = [];
+let view, subtabs, summary;
+
+/* ---------- 시작 ---------- */
+
+boot();
+
+async function boot() {
+  view = el('#view');
+  subtabs = el('#subtabs');
+  summary = el('#summary');
+
+  await store.init();
+  entry.setup(reload);
+
+  state.sub = store.settings().firstLedgerTab || 'daily';
+
+  wire();
+  registerCloser(() => (entry.isOpen() ? (entry.hide(true), true) : false));
+  registerCloser(() => (modalOpen() ? (closeModal(true), true) : false));
+
+  await reload();
+  registerSW();
+  keepAwake();
+}
+
+function wire() {
+  el('#prevPeriod').addEventListener('click', () => shiftPeriod(-1));
+  el('#nextPeriod').addEventListener('click', () => shiftPeriod(1));
+
+  el('#btnToday').addEventListener('click', () => {
+    const d = new Date();
+    state.year = d.getFullYear();
+    state.month = d.getMonth() + 1;
+    render();
+  });
+
+  subtabs.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sub]');
+    if (!b) return;
+    if (state.tab === 'stats') state.statsType = b.dataset.sub;
+    else state.sub = b.dataset.sub;
+    render();
+  });
+
+  document.querySelector('.bottomnav').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab]');
+    if (!b) return;
+    state.tab = b.dataset.tab;
+    document.querySelectorAll('.nav-btn').forEach((n) => n.classList.toggle('is-on', n === b));
+    render();
+  });
+
+  el('#fab').addEventListener('click', () => {
+    if (state.tab === 'ledger' && state.sub === 'memo') {
+      ledger.openMemoEditor(null, reload);
+    } else {
+      entry.open(null, defaultEntryDate());
+    }
+  });
+
+  // 설치형에서 상태바까지 쓰도록 첫 터치에서 한 번만 전체화면을 시도한다.
+  document.addEventListener('click', tryFullscreen, { once: true });
+}
+
+// 이번 달을 보고 있으면 오늘, 다른 달을 보고 있으면 그 달 1일로 등록을 연다.
+function defaultEntryDate() {
+  const d = new Date();
+  if (d.getFullYear() === state.year && d.getMonth() + 1 === state.month) return ymd(d);
+  return `${state.year}-${pad2(state.month)}-01`;
+}
+
+function shiftPeriod(delta) {
+  if (state.tab === 'ledger' && state.sub === 'monthly') {
+    state.year += delta;
+  } else {
+    [state.year, state.month] = shiftMonth(state.year, state.month, delta);
+  }
+  render();
+}
+
+export async function reload() {
+  allTxs = await store.allTx();
+  render();
+}
+
+/* ---------- 그리기 ---------- */
+
+function slices() {
+  const [from, to] = monthBounds(state.year, state.month);
+  const [py, pm] = shiftMonth(state.year, state.month, -1);
+  const [pf, pt] = monthBounds(py, pm);
+  return {
+    from, to,
+    monthTxs: allTxs.filter((t) => t.date >= from && t.date <= to),
+    prevMonthTxs: allTxs.filter((t) => t.date >= pf && t.date <= pt),
+    yearTxs: allTxs.filter((t) => t.date.startsWith(`${state.year}-`)),
+  };
+}
+
+function render() {
+  const s = slices();
+  paintTop(s);
+  paintSubtabs(s);
+  paintSummary(s);
+  paintFab();
+  keepScroll(view, () => paintView(s));
+}
+
+function paintTop(s) {
+  const isYear = state.tab === 'ledger' && state.sub === 'monthly';
+  const noPeriod = state.tab === 'assets' || state.tab === 'more';
+
+  el('#periodLabel').textContent = noPeriod
+    ? 'Daddy 가계부'
+    : isYear ? `${state.year}년` : `${state.year}년 ${state.month}월`;
+
+  // 자리는 남기고 보이기만 끈다.
+  ['#prevPeriod', '#nextPeriod', '#btnToday'].forEach((sel) => {
+    el(sel).style.visibility = noPeriod ? 'hidden' : 'visible';
+  });
+}
+
+function paintSubtabs(s) {
+  if (state.tab === 'ledger') {
+    subtabs.innerHTML = LEDGER_TABS.map(([k, label]) =>
+      `<button data-sub="${k}" class="${state.sub === k ? 'is-on' : ''}">${label}</button>`).join('');
+    return;
+  }
+
+  if (state.tab === 'stats') {
+    const t = calc.totals(s.monthTxs);
+    subtabs.innerHTML = `
+      <button data-sub="income" class="${state.statsType === 'income' ? 'is-on' : ''}">수입 ${won(t.income)}원</button>
+      <button data-sub="expense" class="${state.statsType === 'expense' ? 'is-on' : ''}">지출 ${won(t.expense)}원</button>`;
+    return;
+  }
+
+  subtabs.innerHTML = `<span class="title">${state.tab === 'assets' ? '자산' : '더보기'}</span>`;
+}
+
+function paintSummary(s) {
+  // 값이 없는 화면에서도 높이를 유지한다. 지우지 않고 흐리게만 한다.
+  const muted = state.tab === 'more' || (state.tab === 'ledger' && state.sub === 'memo');
+  summary.classList.toggle('is-muted', muted);
+
+  let cells;
+  if (state.tab === 'assets') {
+    cells = assetsSummary(allTxs);
+  } else if (state.tab === 'ledger' && state.sub === 'monthly') {
+    const t = calc.totals(s.yearTxs);
+    cells = [
+      { cap: '수입', val: t.income, cls: 'income' },
+      { cap: '지출', val: t.expense, cls: 'expense' },
+      { cap: '합계', val: t.net, cls: 'net' },
+    ];
+  } else {
+    const t = calc.totals(s.monthTxs);
+    cells = [
+      { cap: '수입', val: t.income, cls: 'income' },
+      { cap: '지출', val: t.expense, cls: 'expense' },
+      { cap: '합계', val: t.net, cls: 'net' },
+    ];
+  }
+
+  cells.forEach((c, i) => {
+    summary.querySelector(`[data-cap="${i}"]`).textContent = c.cap;
+    const v = summary.querySelector(`[data-val="${i}"]`);
+    v.textContent = won(c.val);
+    v.className = `val ${c.cls}`;
+  });
+}
+
+function paintFab() {
+  // 더보기에서는 등록할 게 없다. 버튼을 없애지 않고 숨기기만 한다.
+  el('#fab').style.visibility = state.tab === 'more' ? 'hidden' : 'visible';
+}
+
+function paintView(s) {
+  const ctx = {
+    ...s,
+    year: state.year,
+    month: state.month,
+    allTxs,
+    statsType: state.statsType,
+    rangeTxs: s.monthTxs,
+    reload,
+    onEdit: async (id) => {
+      const tx = await store.getTx(id);
+      if (tx) entry.open(tx);
+    },
+    onPickDate: (date) => entry.open(null, date),
+    onPickMonth: (m) => { state.month = m; render(); },
+    onExportCsv: (from, to) => exportCsv(s.monthTxs, from, to),
+  };
+
+  if (state.tab === 'ledger') {
+    if (state.sub === 'daily') return ledger.renderDaily(view, ctx);
+    if (state.sub === 'calendar') return ledger.renderCalendar(view, ctx);
+    if (state.sub === 'monthly') return ledger.renderMonthly(view, ctx);
+    if (state.sub === 'settle') return ledger.renderSettle(view, ctx);
+    if (state.sub === 'memo') return ledger.renderMemo(view, ctx);
+  }
+  if (state.tab === 'stats') return renderStats(view, ctx);
+  if (state.tab === 'assets') return renderAssets(view, ctx);
+  if (state.tab === 'more') return renderMore(view, ctx);
+}
+
+/* ---------- 설치형 보조 ---------- */
+
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register(`sw.js?v=${APP_VERSION}`).catch(() => { /* 로컬 파일 실행 등 */ });
+}
+
+// 보는 동안 화면이 꺼지지 않게 한다. (개발 정책 4항)
+async function keepAwake() {
+  if (!('wakeLock' in navigator)) return;
+  let lock = null;
+  const acquire = async () => {
+    try { lock = await navigator.wakeLock.request('screen'); } catch (_) { /* 배터리 절약 모드 등 */ }
+  };
+  await acquire();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') acquire();
+  });
+}
+
+// 설치형(standalone)으로 실행됐을 때만 전체화면을 시도한다. (개발 정책 3항)
+function tryFullscreen() {
+  const standalone = window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+  if (!standalone || document.fullscreenElement) return;
+  document.documentElement.requestFullscreen?.().catch(() => { /* 거부되면 그대로 둔다 */ });
+}

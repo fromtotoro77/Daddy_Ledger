@@ -1,0 +1,234 @@
+// 더보기 탭: 분류 관리 / 자산 관리 / 설정 / 백업·복원
+
+import * as store from './store.js';
+import { APP_VERSION } from './version.js';
+import { esc, uid, nowIso, won } from './util.js';
+import { openModal, closeModal, toast, confirmAsk } from './ui.js';
+import { exportBackup, importBackup } from './backup.js';
+
+export function renderMore(view, ctx) {
+  const last = store.settings().lastBackupAt;
+  const lastText = last ? new Date(last).toLocaleDateString('ko-KR') : '없음';
+
+  view.innerHTML = `
+    <button class="menu-row" data-go="cat">🏷 분류 관리<span class="rt">›</span></button>
+    <button class="menu-row" data-go="asset">💳 자산 관리<span class="rt">›</span></button>
+    <button class="menu-row" data-go="pref">⚙ 설정<span class="rt">›</span></button>
+    <button class="menu-row" data-go="backup">💾 백업 / 복원<span class="rt">마지막 ${lastText} ›</span></button>
+    <div class="menu-row" style="color:var(--muted);font-size:13px">
+      Daddy Account Book<span class="rt">v${APP_VERSION}</span></div>
+    <div style="padding:18px 16px;color:var(--dim);font-size:12.5px;line-height:1.75">
+      데이터는 이 기기 안에만 저장됩니다.<br>
+      앱을 지우거나 브라우저 저장 데이터를 삭제하면 함께 사라지므로<br>
+      가끔 백업을 내보내 두세요.
+    </div>`;
+
+  view.querySelectorAll('[data-go]').forEach((n) => {
+    n.addEventListener('click', () => {
+      const go = n.dataset.go;
+      if (go === 'cat') openCategoryManager(ctx.reload);
+      if (go === 'asset') openAssetManager(ctx.reload);
+      if (go === 'pref') openPrefs(ctx.reload);
+      if (go === 'backup') openBackup(ctx.reload);
+    });
+  });
+}
+
+/* ---------- 분류 관리 ---------- */
+
+function openCategoryManager(reload) {
+  const body = document.createElement('div');
+  let type = 'expense';
+
+  const paint = () => {
+    const list = store.categories(type);
+    body.innerHTML = `
+      <div class="subtabs" style="position:sticky;top:0;z-index:2">
+        <button data-t="expense" class="${type === 'expense' ? 'is-on' : ''}">지출</button>
+        <button data-t="income" class="${type === 'income' ? 'is-on' : ''}">수입</button>
+      </div>
+      ${list.map((c) => `
+        <div class="list-row">
+          <span style="font-size:19px">${c.emoji}</span>
+          <span class="nm" style="${c.hidden ? 'color:var(--dim);text-decoration:line-through' : ''}">${esc(c.name)}</span>
+          <button class="mini" data-edit="${c.id}">수정</button>
+          <button class="mini ${c.hidden ? '' : 'danger'}" data-toggle="${c.id}">${c.hidden ? '복구' : '숨김'}</button>
+        </div>`).join('')}
+      <button class="btn-wide accent" data-add="1">분류 추가</button>
+      <div style="padding:14px 16px;color:var(--dim);font-size:12.5px;line-height:1.7">
+        이미 쓰인 분류를 지우면 과거 내역이 깨지므로, 삭제 대신 숨김으로 처리합니다.
+      </div>`;
+
+    body.querySelectorAll('[data-t]').forEach((n) => n.addEventListener('click', () => {
+      type = n.dataset.t; paint();
+    }));
+    body.querySelectorAll('[data-edit]').forEach((n) => n.addEventListener('click', () => {
+      editCategory(store.catById(n.dataset.edit), paint, reload);
+    }));
+    body.querySelectorAll('[data-toggle]').forEach((n) => n.addEventListener('click', async () => {
+      const c = store.catById(n.dataset.toggle);
+      c.hidden = !c.hidden;
+      await store.saveCategory(c);
+      paint(); reload();
+    }));
+    body.querySelector('[data-add]').addEventListener('click', () => {
+      editCategory(null, paint, reload, type);
+    });
+  };
+
+  paint();
+  openModal({ title: '분류 관리', body });
+}
+
+function editCategory(cat, repaint, reload, type) {
+  const isNew = !cat;
+  const c = cat || {
+    id: uid(), type, name: '', emoji: '📌',
+    order: store.categories(type).length, hidden: false,
+    createdAt: nowIso(), updatedAt: nowIso(), deletedAt: null,
+  };
+
+  const body = document.createElement('div');
+  body.innerHTML = `
+    <div class="form-row"><span>아이콘</span><input id="cEmoji" maxlength="4" value="${esc(c.emoji)}" style="max-width:90px;text-align:center;font-size:20px"></div>
+    <div class="form-row"><span>이름</span><input id="cName" maxlength="20" value="${esc(c.name)}" placeholder="분류 이름"></div>
+    <button class="btn-wide accent" id="cSave">저장</button>`;
+
+  openModal({ title: isNew ? '분류 추가' : '분류 수정', body });
+
+  body.querySelector('#cSave').addEventListener('click', async () => {
+    const name = body.querySelector('#cName').value.trim();
+    if (!name) return toast('이름을 입력하세요.');
+    c.name = name;
+    c.emoji = body.querySelector('#cEmoji').value.trim() || '📌';
+    await store.saveCategory(c);
+    closeModal();
+    repaint(); reload();
+  });
+}
+
+/* ---------- 자산 관리 ---------- */
+
+function openAssetManager(reload) {
+  const body = document.createElement('div');
+
+  const paint = () => {
+    body.innerHTML = store.groups().map((g) => {
+      const list = store.assets().filter((a) => a.groupId === g.id);
+      return `
+        <div class="group-head">${esc(g.name)}</div>
+        ${list.map((a) => `
+          <div class="list-row">
+            <span class="nm" style="${a.hidden ? 'color:var(--dim);text-decoration:line-through' : ''}">
+              ${esc(a.name)}<br><small style="color:var(--muted)">시작 잔액 ${won(a.opening || 0)}원</small>
+            </span>
+            <button class="mini" data-edit="${a.id}">수정</button>
+            <button class="mini ${a.hidden ? '' : 'danger'}" data-toggle="${a.id}">${a.hidden ? '복구' : '숨김'}</button>
+          </div>`).join('')}
+        <button class="btn-wide" data-add="${g.id}">${esc(g.name)}에 추가</button>`;
+    }).join('');
+
+    body.querySelectorAll('[data-edit]').forEach((n) => n.addEventListener('click', () => {
+      editAsset(store.assetById(n.dataset.edit), null, paint, reload);
+    }));
+    body.querySelectorAll('[data-toggle]').forEach((n) => n.addEventListener('click', async () => {
+      const a = store.assetById(n.dataset.toggle);
+      a.hidden = !a.hidden;
+      await store.saveAsset(a);
+      paint(); reload();
+    }));
+    body.querySelectorAll('[data-add]').forEach((n) => n.addEventListener('click', () => {
+      editAsset(null, n.dataset.add, paint, reload);
+    }));
+  };
+
+  paint();
+  openModal({ title: '자산 관리', body });
+}
+
+function editAsset(asset, groupId, repaint, reload) {
+  const isNew = !asset;
+  const a = asset || {
+    id: uid(), groupId, name: '', opening: 0,
+    order: store.assets().length, hidden: false,
+    createdAt: nowIso(), updatedAt: nowIso(), deletedAt: null,
+  };
+
+  const body = document.createElement('div');
+  body.innerHTML = `
+    <div class="form-row"><span>이름</span><input id="aName" maxlength="20" value="${esc(a.name)}" placeholder="자산 이름"></div>
+    <div class="form-row"><span>시작 잔액</span><input id="aOpen" type="number" inputmode="numeric" value="${a.opening || 0}"></div>
+    <div style="padding:12px 16px;color:var(--dim);font-size:12.5px;line-height:1.7">
+      시작 잔액은 가계부를 쓰기 시작한 시점의 잔액입니다.<br>
+      카드는 보통 0으로 두면 됩니다.
+    </div>
+    <button class="btn-wide accent" id="aSave">저장</button>`;
+
+  openModal({ title: isNew ? '자산 추가' : '자산 수정', body });
+
+  body.querySelector('#aSave').addEventListener('click', async () => {
+    const name = body.querySelector('#aName').value.trim();
+    if (!name) return toast('이름을 입력하세요.');
+    a.name = name;
+    a.opening = Math.round(Number(body.querySelector('#aOpen').value) || 0);
+    await store.saveAsset(a);
+    closeModal();
+    repaint(); reload();
+  });
+}
+
+/* ---------- 설정 ---------- */
+
+function openPrefs(reload) {
+  const s = store.settings();
+  const body = document.createElement('div');
+  body.innerHTML = `
+    <div class="form-row"><span>첫 화면</span>
+      <select id="pFirst">
+        <option value="daily" ${s.firstLedgerTab === 'daily' ? 'selected' : ''}>일일</option>
+        <option value="calendar" ${s.firstLedgerTab === 'calendar' ? 'selected' : ''}>달력</option>
+      </select></div>
+    <div class="form-row"><span>주 시작</span>
+      <select id="pWeek">
+        <option value="0" ${String(s.weekStart) === '0' ? 'selected' : ''}>일요일</option>
+        <option value="1" ${String(s.weekStart) === '1' ? 'selected' : ''}>월요일</option>
+      </select></div>
+    <button class="btn-wide accent" id="pSave">저장</button>`;
+
+  openModal({ title: '설정', body });
+
+  body.querySelector('#pSave').addEventListener('click', async () => {
+    await store.setSetting('firstLedgerTab', body.querySelector('#pFirst').value);
+    await store.setSetting('weekStart', Number(body.querySelector('#pWeek').value));
+    closeModal();
+    toast('저장했습니다.');
+    reload();
+  });
+}
+
+/* ---------- 백업 ---------- */
+
+function openBackup(reload) {
+  const last = store.settings().lastBackupAt;
+  const body = document.createElement('div');
+  body.innerHTML = `
+    <div style="padding:18px 16px;color:var(--muted);font-size:13.5px;line-height:1.8">
+      마지막 백업: ${last ? new Date(last).toLocaleString('ko-KR') : '없음'}<br><br>
+      내보내기를 누르면 공유 화면이 열립니다.<br>
+      거기서 <b>Synology Drive</b>를 고르면 NAS 폴더에,<br>
+      <b>Gmail</b>을 고르면 메일로 보낼 수 있습니다.
+    </div>
+    <button class="btn-wide accent" id="bOut">백업 내보내기</button>
+    <button class="btn-wide" id="bIn">백업 가져오기 (복원)</button>
+    <div style="padding:14px 16px;color:var(--expense);font-size:12.5px;line-height:1.7">
+      복원하면 지금 이 기기의 내역이 모두 지워지고 백업 파일의 내용으로 바뀝니다.
+    </div>`;
+
+  openModal({ title: '백업 / 복원', body });
+
+  body.querySelector('#bOut').addEventListener('click', () => exportBackup());
+  body.querySelector('#bIn').addEventListener('click', async () => {
+    if (!await confirmAsk('지금 기기에 있는 내역이 모두 지워지고\n백업 파일의 내용으로 바뀝니다.\n\n계속할까요?', '복원')) return;
+    importBackup(() => { closeModal(); reload(); });
+  });
+}

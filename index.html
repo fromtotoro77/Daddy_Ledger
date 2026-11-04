@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Daddy 가계부</title>
+    <link rel="manifest" href="manifest.json?v=1.0.0">
+    <meta name="theme-color" content="#2b3146">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="icon-512.png">
+    <link rel="stylesheet" href="app.css?v=1.0.0">
+</head>
+
+<body>
+    <div id="app">
+        <!-- 상단: 기간 이동 -->
+        <header class="topbar">
+            <button class="icon-btn" id="prevPeriod" aria-label="이전">‹</button>
+            <button class="period" id="periodLabel">&nbsp;</button>
+            <button class="icon-btn" id="nextPeriod" aria-label="다음">›</button>
+            <span class="flex-1"></span>
+            <button class="icon-btn" id="btnToday" aria-label="오늘로">오늘</button>
+        </header>
+
+        <!-- 하위 탭: 탭이 바뀌어도 자리와 높이는 항상 같다 -->
+        <nav class="subtabs" id="subtabs"></nav>
+
+        <!-- 요약: 값이 없어도 자리를 비우지 않는다 -->
+        <section class="summary" id="summary">
+            <div class="cell"><span class="cap" data-cap="0">수입</span><b class="val income" data-val="0">0</b></div>
+            <div class="cell"><span class="cap" data-cap="1">지출</span><b class="val expense" data-val="1">0</b></div>
+            <div class="cell"><span class="cap" data-cap="2">합계</span><b class="val net" data-val="2">0</b></div>
+        </section>
+
+        <main id="view"></main>
+
+        <button id="fab" aria-label="등록">+</button>
+
+        <nav class="bottomnav">
+            <button class="nav-btn is-on" data-tab="ledger"><i>📕</i><span>가계부</span></button>
+            <button class="nav-btn" data-tab="stats"><i>📊</i><span>통계</span></button>
+            <button class="nav-btn" data-tab="assets"><i>💳</i><span>자산</span></button>
+            <button class="nav-btn" data-tab="more"><i>⋯</i><span>더보기</span></button>
+        </nav>
+    </div>
+
+    <!-- 등록 화면 -->
+    <div id="entry" class="sheet" hidden>
+        <header class="sheet-top">
+            <button class="icon-btn" id="entryClose" aria-label="닫기">✕</button>
+            <div class="typetabs">
+                <button data-type="income">수입</button>
+                <button data-type="expense" class="is-on">지출</button>
+                <button data-type="transfer">이체</button>
+            </div>
+            <button class="icon-btn danger" id="entryDelete" aria-label="삭제">🗑</button>
+        </header>
+
+        <div class="entry-body">
+            <button class="row-field" id="fDate"><span>날짜</span><b id="fDateText">&nbsp;</b></button>
+            <button class="row-field amount" id="fAmount"><span>금액</span><b id="fAmountText">0</b></button>
+            <button class="row-field" id="fCategory"><span>분류</span><b id="fCategoryText">선택</b></button>
+            <button class="row-field" id="fAsset"><span id="fAssetLabel">자산</span><b id="fAssetText">선택</b></button>
+            <button class="row-field hidden-slot" id="fAsset2"><span>입금</span><b id="fAsset2Text">선택</b></button>
+            <label class="row-field input"><span>내용</span><input id="fTitle" type="text" maxlength="60" placeholder="입력"></label>
+            <label class="row-field input"><span>메모</span><input id="fMemo" type="text" maxlength="200" placeholder="입력"></label>
+        </div>
+
+        <div class="keypad" id="keypad">
+            <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+            <button data-k="back" class="fn">⌫</button>
+            <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+            <button data-k="+" class="fn">+</button>
+            <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+            <button data-k="-" class="fn">−</button>
+            <button data-k="00">00</button><button data-k="0">0</button>
+            <button data-k="=" class="fn">=</button>
+            <button data-k="save" class="save">저장</button>
+        </div>
+
+        <input type="date" id="pickDate" class="native-pick">
+        <input type="time" id="pickTime" class="native-pick">
+    </div>
+
+    <!-- 공용 겹침 화면 (분류/자산 선택, 관리 화면, 확인창) -->
+    <div id="modal" class="sheet" hidden></div>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script type="module" src="js/main.js?v=1.0.0"></script>
+</body>
+
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "Daddy Account Book",
+  "short_name": "Daddy 가계부",
+  "description": "우리 가족 가계부 - 수입/지출/이체 기록과 통계",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#141418",
+  "theme_color": "#2b3146",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

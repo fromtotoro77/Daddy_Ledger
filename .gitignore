@@ -1,0 +1,14 @@
+# 참고용 화면 캡처는 배포에 들어갈 필요가 없다
+참고화면/
+
+# OS / 편집기
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# 임시
+*.tmp
+*.bak
+*~
