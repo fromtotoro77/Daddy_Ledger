@@ -30,6 +30,9 @@
        "지금"(오늘) · "지금 고른 것"(선택) · "지금 할 일"(등록)에만 붙인다. */
     --point: #f43f5e;
 
+    /* 시작 화면에서 받는 사람 이름에만 쓰는 색 */
+    --name: #f0c24e;
+
     /* 차트도 모노톤. 실제 단계 값은 js/stats.js 가 들고 있다.
        이 배경에서 구분되는 회색은 4단계가 한계라, 사선 무늬를 더해 8가지를 만든다. */
 
@@ -63,6 +66,7 @@ body {
    자간을 넓힌 작은 버전 표기. */
 
 #splash {
+    cursor: pointer;
     position: fixed;
     inset: 0;
     z-index: 90;
@@ -110,6 +114,18 @@ body {
     font-weight: 900;
     letter-spacing: -1.2px;
     color: #fff;
+}
+
+/* 첫째 딸에게 주는 앱이다. 워드마크 바로 아래 붙여 한 덩어리로 읽히게 한다.
+   이름에는 빨강을 쓰지 않는다. 한국에서 이름을 빨갛게 쓰지 않는다. */
+#splash .ded {
+    position: relative;
+    margin-top: -12px;
+    font-family: 'Outfit', 'Pretendard', 'Inter', system-ui, sans-serif;
+    font-size: 14.5px;
+    font-weight: 500;
+    letter-spacing: 3.5px;
+    color: var(--name);
 }
 
 #splash .ver {

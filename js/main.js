@@ -64,14 +64,44 @@ async function boot() {
   keepAwake();
 }
 
-// 시작 화면이 너무 빨리 사라지면 깜빡인 것처럼 보인다. 최소한 이만큼은 보여 준다.
+// 시작 화면이 너무 빨리 사라지면 깜빡인 것처럼 보인다.
+// 아래 한 줄을 읽을 수 있을 만큼은 머무르게 둔다.
+// 시작 화면의 목적은 로딩이 아니라 헌정이다. 매번 붙잡아 둘 이유가 없다.
+// 하루 첫 실행과 버전이 바뀐 직후에만 읽을 만큼 머무르고, 평소엔 지나간다.
+// 어느 때든 누르면 바로 넘어간다.
+const SPLASH_SHORT = 500;
+const SPLASH_FULL = 1600;
+
+// localStorage 는 Daddy 앱들이 같은 주소를 쓰므로 앱 이름을 앞에 붙인다.
+const SPLASH_KEY = 'daddy-account-book.splash';
+
+function splashIsFirstToday() {
+  const today = ymd(new Date());
+  const mark = `${APP_VERSION}|${today}`;
+  try {
+    if (localStorage.getItem(SPLASH_KEY) === mark) return false;
+    localStorage.setItem(SPLASH_KEY, mark);
+  } catch (_) {
+    return false; // 저장소를 못 쓰면 짧게 지나간다
+  }
+  return true;
+}
+
 function hideSplash(startedAt) {
   const splash = el('#splash');
-  const wait = Math.max(0, 900 - (Date.now() - startedAt));
-  setTimeout(() => {
+  let done = false;
+
+  const close = () => {
+    if (done) return;
+    done = true;
     splash.classList.add('is-out');
     setTimeout(() => { splash.hidden = true; }, 500);
-  }, wait);
+  };
+
+  splash.addEventListener('click', close);
+
+  const stay = splashIsFirstToday() ? SPLASH_FULL : SPLASH_SHORT;
+  setTimeout(close, Math.max(0, stay - (Date.now() - startedAt)));
 }
 
 function showBootError(e) {
