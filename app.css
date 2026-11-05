@@ -121,6 +121,7 @@ body {
 #splash .ded {
     position: relative;
     margin-top: -12px;
+    font-style: italic;
     font-family: 'Outfit', 'Pretendard', 'Inter', system-ui, sans-serif;
     font-size: 14.5px;
     font-weight: 500;
