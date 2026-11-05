@@ -1,5 +1,5 @@
 // 오프라인 동작용 캐시. 버전을 올리면 CACHE_NAME도 같이 올린다.
-const CACHE_NAME = 'daddy-account-book-v1.0.1';
+const CACHE_NAME = 'daddy-account-book-v1.1.0';
 
 const ASSETS = [
   './',
