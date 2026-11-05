@@ -1,11 +1,11 @@
-# Daddy Account Book - 로컬 실행
+﻿# Daddy Ledger - 로컬 실행
 # ES 모듈은 file:// 로 열면 동작하지 않으므로 반드시 웹서버로 띄운다.
 
-$Host.UI.RawUI.WindowTitle = "Daddy Account Book Dev Runner"
+$Host.UI.RawUI.WindowTitle = "Daddy Ledger Dev Runner"
 Clear-Host
 
 Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "   Daddy Account Book - PowerShell Runner  " -ForegroundColor White -BackgroundColor DarkBlue
+Write-Host "   Daddy Ledger - PowerShell Runner  " -ForegroundColor White -BackgroundColor DarkBlue
 Write-Host "==========================================" -ForegroundColor Cyan
 Write-Host ""
 
