@@ -115,6 +115,23 @@ export const assetKind = (id) => {
   return a ? (groupById(a.groupId)?.kind ?? null) : null;
 };
 
+// 백업을 재촉해야 하는가.
+// 바뀐 게 없으면 재촉하지 않는다. 같은 내용을 또 내보낼 이유가 없다.
+const BACKUP_DAYS = 7;
+const FIRST_BACKUP_AFTER = 10;   // 한 번도 백업 안 했을 때, 이 건수부터 알린다
+
+export function needsBackup(txs) {
+  if (!txs || !txs.length) return false;
+
+  const last = cache.settings.lastBackupAt;
+  if (!last) return txs.length >= FIRST_BACKUP_AFTER;
+
+  const newest = txs.reduce((m, t) => (t.updatedAt > m ? t.updatedAt : m), '');
+  if (newest <= last) return false;
+
+  return Date.now() - Date.parse(last) > BACKUP_DAYS * 86400000;
+}
+
 export async function setSetting(key, value) {
   cache.settings[key] = value;
   await db.put(db.S.SET, { key, value });

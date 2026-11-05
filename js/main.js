@@ -204,6 +204,7 @@ function render() {
   paintSubtabs(s);
   paintSummary(s);
   paintFab();
+  paintBackupDot();
   keepScroll(view, () => paintView(s));
 }
 
@@ -271,6 +272,12 @@ function paintSummary(s) {
   });
 }
 
+// 백업이 밀리면 더보기 탭에 점을 찍는다. 줄이 생기거나 사라지지 않으니 화면이 안 밀린다.
+function paintBackupDot() {
+  const more = document.querySelector('.nav-btn[data-tab="more"]');
+  more.classList.toggle('has-dot', store.needsBackup(allTxs));
+}
+
 function paintFab() {
   // 더보기에서는 등록할 게 없다. 버튼을 없애지 않고 숨기기만 한다.
   el('#fab').style.visibility = state.tab === 'more' ? 'hidden' : 'visible';
@@ -284,6 +291,7 @@ function paintView(s) {
     allTxs,
     statsType: state.statsType,
     rangeTxs: s.monthTxs,
+    needsBackup: store.needsBackup(allTxs),
     reload,
     onEdit: async (id) => {
       const tx = await store.getTx(id);

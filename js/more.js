@@ -11,6 +11,11 @@ import { exportBackup, importBackup } from './backup.js';
 export function renderMore(view, ctx) {
   const last = store.settings().lastBackupAt;
   const lastText = last ? new Date(last).toLocaleDateString('ko-KR') : '없음';
+  // 백업이 밀렸으면 오른쪽 글자를 바꾸고 포인트색을 준다. 줄이 움직이지는 않는다.
+  const overdue = ctx.needsBackup;
+  const backupRight = overdue
+    ? '<span style="color:var(--point)">백업하세요</span> ›'
+    : `마지막 ${lastText} ›`;
 
   // 설치는 브라우저 메뉴가 아니라 여기서 한다. 줄은 항상 같은 자리에 둔다.
   const INSTALL_TEXT = {
@@ -29,7 +34,7 @@ export function renderMore(view, ctx) {
     <button class="menu-row" data-go="cat">${icon('tag')} 분류 관리<span class="rt">›</span></button>
     <button class="menu-row" data-go="asset">${icon('card')} 자산 관리<span class="rt">›</span></button>
     <button class="menu-row" data-go="pref">${icon('settings')} 설정<span class="rt">›</span></button>
-    <button class="menu-row" data-go="backup">${icon('download')} 백업 / 복원<span class="rt">마지막 ${lastText} ›</span></button>
+    <button class="menu-row" data-go="backup">${icon('download')} 백업 / 복원<span class="rt">${backupRight}</span></button>
     <div class="menu-row" style="color:var(--muted);font-size:13px">
       Daddy Ledger<span style="color:var(--name);margin-left:8px;letter-spacing:1px">to yeri</span>
       <span class="rt">v${APP_VERSION}</span></div>
