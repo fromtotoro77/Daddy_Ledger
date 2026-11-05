@@ -14,6 +14,7 @@ import { modalOpen, closeModal, toast } from './ui.js';
 import { registerCloser } from './nav.js';
 import { canInstall, promptInstall, onInstallChange } from './install.js';
 import * as recurring from './recurring.js';
+import * as search from './search.js';
 
 const LEDGER_TABS = [
   ['daily', '일일'], ['calendar', '달력'], ['monthly', '월별'],
@@ -126,6 +127,13 @@ function showBootError(e) {
 function wire() {
   el('#prevPeriod').addEventListener('click', () => shiftPeriod(-1));
   el('#nextPeriod').addEventListener('click', () => shiftPeriod(1));
+
+  el('#btnSearch').addEventListener('click', () => {
+    search.open(() => allTxs, async (id) => {
+      const tx = await store.getTx(id);
+      if (tx) entry.open(tx);
+    });
+  });
 
   el('#btnToday').addEventListener('click', () => {
     const d = new Date();

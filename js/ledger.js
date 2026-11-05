@@ -38,7 +38,7 @@ export function renderDaily(view, ctx) {
   });
 }
 
-function txRow(t) {
+export function txRow(t) {
   const cat = store.catById(t.categoryId);
   const isTransfer = t.type === 'transfer';
   const amtCls = t.type === 'income' ? 'income' : isTransfer ? '' : 'expense';
