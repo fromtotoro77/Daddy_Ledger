@@ -1,5 +1,8 @@
 // IndexedDB 래퍼. 저장소는 폰 안에만 존재하므로 백업이 생명줄이다.
 
+// 이름은 'daddy-account-book' 그대로 둔다. 앱 이름이 Daddy Ledger 로 바뀌었고
+// 주소도 /Daddy_Ledger/ 로 옮겼지만, 이 이름을 바꾸면 폰이 빈 DB를 새로 열어
+// 그동안의 기록이 사라진다. 화면에 드러나지 않는 이름이라 바꿀 이득이 없다.
 const DB_NAME = 'daddy-account-book';
 const DB_VERSION = 1;
 

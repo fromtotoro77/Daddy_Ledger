@@ -278,8 +278,13 @@ export async function saveGroup(group) {
 
 /* ---------- 백업 ---------- */
 
+// JSON 백업에 적히는 앱 표시. 'daddy-account-book' 은 이름을 바꾸기 전의 표시로,
+// 그때 내보낸 파일도 계속 읽을 수 있게 가져오기에서는 둘 다 받는다.
+const APP_TAG = 'daddy-ledger';
+const APP_TAG_OK = [APP_TAG, 'daddy-account-book'];
+
 export async function exportAll() {
-  const payload = { app: 'daddy-account-book', version: 1, exportedAt: nowIso(), data: {} };
+  const payload = { app: APP_TAG, version: 1, exportedAt: nowIso(), data: {} };
   for (const [k, name] of Object.entries(db.S)) {
     payload.data[name] = await db.getAll(name);
   }
@@ -287,7 +292,7 @@ export async function exportAll() {
 }
 
 export async function importAll(payload, { replace = true } = {}) {
-  if (!payload || payload.app !== 'daddy-account-book') {
+  if (!payload || !APP_TAG_OK.includes(payload.app)) {
     throw new Error('이 앱의 백업 파일이 아닙니다.');
   }
   if (replace) await db.clearAll();

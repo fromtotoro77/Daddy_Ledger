@@ -6,6 +6,28 @@
 버전을 올릴 때 함께 고치는 곳 — `js/version.js`, `sw.js` 의 `CACHE_NAME`,
 `index.html` 의 `?v=`, 그리고 이 파일.
 
+## v1.4.1 (2026-11-05)
+
+### 바뀜
+
+- 저장소와 주소를 앱 이름에 맞췄다. `Daddy_AccountBook` → **`Daddy_Ledger`**
+  - 새 주소: `https://fromtotoro77.github.io/Daddy_Ledger/`
+  - 옛 주소는 GitHub Pages가 연결해 주지 않으므로 **404가 된다.** 폰에서는 한 번
+    다시 설치해야 한다
+- 백업 파일 이름과 엑셀의 '앱' 칸도 `daddy-ledger` / `Daddy Ledger` 로
+
+### 일부러 바꾸지 않은 것
+
+보이지 않는 이름은 그대로 뒀다. 바꿔서 얻는 것이 없고 잃는 것이 크다.
+
+- `db.js` 의 **DB 이름** — 바꾸면 폰이 빈 DB를 새로 열어 기록이 사라진다.
+  이름을 그대로 둔 덕분에, 주소만 바뀌어도 같은 출처(`fromtotoro77.github.io`)의
+  같은 DB를 열어 **기록이 그대로 남는다**
+- `manifest.json` 의 **앱 id** — 바꾸면 폰이 다른 앱으로 보아 설치가 꼬인다
+- 옛 이름으로 내보낸 JSON 백업도 가져오기에서 계속 받는다
+
+---
+
 ## v1.4.0 (2026-11-05)
 
 ### 추가

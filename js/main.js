@@ -82,7 +82,7 @@ const SPLASH_SHORT = 500;
 const SPLASH_FULL = 1600;
 
 // localStorage 는 Daddy 앱들이 같은 주소를 쓰므로 앱 이름을 앞에 붙인다.
-const SPLASH_KEY = 'daddy-account-book.splash';
+const SPLASH_KEY = 'daddy-ledger.splash';
 
 function splashIsFirstToday() {
   const today = ymd(new Date());

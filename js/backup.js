@@ -76,7 +76,7 @@ export async function buildBackupXlsx() {
     ['가계부 첫 화면', s.firstLedgerTab === 'calendar' ? '달력' : '일일'],
     ['주 시작 요일', String(s.weekStart) === '1' ? '월요일' : '일요일'],
     ['내보낸 날짜', new Date().toLocaleString('ko-KR')],
-    ['앱', 'Daddy Account Book'],
+    ['앱', 'Daddy Ledger'],
   ];
 
   return buildXlsx([
@@ -120,7 +120,7 @@ async function deliverBlob(filename, blob) {
 
 export async function exportBackup() {
   const payload = await store.exportAll();
-  const name = `daddy-account-book-${stamp()}.json`;
+  const name = `daddy-ledger-${stamp()}.json`;
   const result = await deliver(name, JSON.stringify(payload), 'application/json');
   if (result === 'cancelled') return;
   await store.setSetting('lastBackupAt', new Date().toISOString());
