@@ -5,6 +5,7 @@ import { APP_VERSION } from './version.js';
 import { esc, uid, nowIso, won } from './util.js';
 import { icon, ICON_NAMES } from './icons.js';
 import { installState, promptInstall } from './install.js';
+import { openManager as openRecurring } from './recurringui.js';
 import { openModal, closeModal, toast, confirmAsk } from './ui.js';
 import { exportBackup, importBackup } from './backup.js';
 
@@ -33,6 +34,7 @@ export function renderMore(view, ctx) {
     </button>
     <button class="menu-row" data-go="cat">${icon('tag')} 분류 관리<span class="rt">›</span></button>
     <button class="menu-row" data-go="asset">${icon('card')} 자산 관리<span class="rt">›</span></button>
+    <button class="menu-row" data-go="recur">${icon('repeat')} 반복 거래<span class="rt">${ctx.recurringCount ? ctx.recurringCount + '개 ' : ''}›</span></button>
     <button class="menu-row" data-go="pref">${icon('settings')} 설정<span class="rt">›</span></button>
     <button class="menu-row" data-go="backup">${icon('download')} 백업 / 복원<span class="rt">${backupRight}</span></button>
     <div class="menu-row" style="color:var(--muted);font-size:13px">
@@ -49,6 +51,7 @@ export function renderMore(view, ctx) {
       const go = n.dataset.go;
       if (go === 'install') return onInstall(ctx.reload);
       if (go === 'cat') openCategoryManager(ctx.reload);
+      if (go === 'recur') openRecurring(ctx.reload);
       if (go === 'asset') openAssetManager(ctx.reload);
       if (go === 'pref') openPrefs(ctx.reload);
       if (go === 'backup') openBackup(ctx.reload);

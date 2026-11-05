@@ -13,6 +13,7 @@ import { el, won, pad2, monthBounds, shiftMonth, ymd, keepScroll } from './util.
 import { modalOpen, closeModal, toast } from './ui.js';
 import { registerCloser } from './nav.js';
 import { canInstall, promptInstall, onInstallChange } from './install.js';
+import * as recurring from './recurring.js';
 
 const LEDGER_TABS = [
   ['daily', '일일'], ['calendar', '달력'], ['monthly', '월별'],
@@ -29,6 +30,7 @@ const state = {
 };
 
 let allTxs = [];
+let recurringCount = 0;
 let view, subtabs, summary;
 
 /* ---------- 시작 ---------- */
@@ -53,7 +55,12 @@ async function boot() {
     registerCloser(() => (entry.isOpen() ? (entry.hide(true), true) : false));
     registerCloser(() => (modalOpen() ? (closeModal(true), true) : false));
 
+    // 반복 거래: 지난 날짜분을 적는다. 미리 만들어 두지는 않는다.
+    const made = await recurring.run();
+    recurringCount = (await recurring.all()).length;
+
     await reload();
+    if (made) toast(`반복 거래 ${made}건을 적었습니다.`);
   } catch (e) {
     // 시작에 실패하면 시작 화면에 그대로 멈춘다. 무엇이 문제인지는 보여 줘야 한다.
     showBootError(e);
@@ -292,6 +299,7 @@ function paintView(s) {
     statsType: state.statsType,
     rangeTxs: s.monthTxs,
     needsBackup: store.needsBackup(allTxs),
+    recurringCount,
     reload,
     onEdit: async (id) => {
       const tx = await store.getTx(id);
