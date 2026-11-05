@@ -1,6 +1,8 @@
-# Daddy Account Book
+# Daddy Ledger
 
 우리 가족 가계부. 폰에 설치해서 쓰는 웹 앱(PWA)입니다.
+
+첫째 딸 예리에게.
 
 Daddy 시리즈 — Daddy Radio, Daddy Tuner에 이은 세 번째.
 

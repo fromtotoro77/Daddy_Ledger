@@ -31,7 +31,7 @@ export function renderMore(view, ctx) {
     <button class="menu-row" data-go="pref">${icon('settings')} 설정<span class="rt">›</span></button>
     <button class="menu-row" data-go="backup">${icon('download')} 백업 / 복원<span class="rt">마지막 ${lastText} ›</span></button>
     <div class="menu-row" style="color:var(--muted);font-size:13px">
-      Daddy 가계부<span style="color:var(--name);margin-left:8px;letter-spacing:1px">to Yeri</span>
+      Daddy Ledger<span style="color:var(--name);margin-left:8px;letter-spacing:1px">to yeri</span>
       <span class="rt">v${APP_VERSION}</span></div>
     <div style="padding:18px 16px;color:var(--dim);font-size:12.5px;line-height:1.75">
       데이터는 이 기기 안에만 저장됩니다.<br>

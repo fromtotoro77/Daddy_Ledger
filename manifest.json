@@ -1,8 +1,8 @@
 {
   "id": "daddy-account-book",
-  "name": "Daddy 가계부",
-  "short_name": "Daddy 가계부",
-  "description": "우리 가족 가계부 - 수입/지출/이체 기록과 통계",
+  "name": "Daddy Ledger",
+  "short_name": "Daddy Ledger",
+  "description": "Daddy Ledger - 우리 가족 가계부",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
