@@ -182,6 +182,23 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
     overflow: hidden;
 }
 
+/* 설치 띠. Daddy 시리즈 공통 - 화면 맨 위, 전체 너비.
+   설치가 목적이니 숨기지 않는다. 설치하고 나면 사라진다. */
+#installBar {
+    flex: 0 0 auto;
+    padding: 11px 16px;
+    padding-top: max(11px, env(safe-area-inset-top));
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: .01em;
+}
+
+#installBar:active { background: #2a2a30; }
+#installBar[hidden] { display: none; }
+
 /* ---------- 상단 ---------- */
 
 .topbar {

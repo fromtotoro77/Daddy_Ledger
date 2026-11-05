@@ -9,15 +9,26 @@
 
 let deferred = null;
 let installed = false;
+const listeners = [];
+
+const notify = () => listeners.forEach((fn) => fn());
+
+// 상태가 바뀌면 알려 준다. 설치 띠가 이걸 보고 나타나거나 사라진다.
+export function onInstallChange(fn) {
+  listeners.push(fn);
+  return fn;
+}
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferred = e;
+  notify();
 });
 
 window.addEventListener('appinstalled', () => {
   deferred = null;
   installed = true;
+  notify();
 });
 
 // 설치된 앱으로 실행 중인가
@@ -47,6 +58,7 @@ export async function promptInstall() {
   try {
     const { outcome } = await e.userChoice;
     if (outcome !== 'accepted') deferred = e; // 거절하면 다시 쓸 수 있게 둔다
+    notify();
     return outcome;
   } catch (_) {
     return 'dismissed';

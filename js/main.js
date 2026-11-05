@@ -10,8 +10,9 @@ import { renderMore } from './more.js';
 import { exportCsv } from './backup.js';
 import { APP_VERSION } from './version.js';
 import { el, won, pad2, monthBounds, shiftMonth, ymd, keepScroll } from './util.js';
-import { modalOpen, closeModal } from './ui.js';
+import { modalOpen, closeModal, toast } from './ui.js';
 import { registerCloser } from './nav.js';
+import { canInstall, promptInstall, onInstallChange } from './install.js';
 
 const LEDGER_TABS = [
   ['daily', '일일'], ['calendar', '달력'], ['monthly', '월별'],
@@ -148,6 +149,14 @@ function wire() {
     } else {
       entry.open(null, defaultEntryDate());
     }
+  });
+
+  const bar = el('#installBar');
+  const paintBar = () => { bar.hidden = !canInstall(); };
+  onInstallChange(paintBar);
+  paintBar();
+  bar.addEventListener('click', async () => {
+    if (await promptInstall() === 'accepted') toast('설치했습니다. 홈 화면의 아이콘으로 여세요.');
   });
 
   // 설치형에서 상태바까지 쓰도록 첫 터치에서 한 번만 전체화면을 시도한다.
