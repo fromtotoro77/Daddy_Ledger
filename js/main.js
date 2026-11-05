@@ -47,7 +47,7 @@ async function boot() {
 
   try {
     await store.init();
-    entry.setup(reload);
+    entry.setup(reload, () => allTxs);
 
     state.sub = store.settings().firstLedgerTab || 'daily';
 

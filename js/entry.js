@@ -11,11 +11,13 @@ let amountStr = '0';    // 금액 입력 버퍼
 let pendingOp = null;   // '+' | '-'
 let pendingVal = 0;
 let onDone = null;
+let getTxs = () => [];      // 자동 완성에 쓸 지난 내역
 
 const E = {};
 
-export function setup(onSavedCallback) {
+export function setup(onSavedCallback, txsGetter) {
   onDone = onSavedCallback;
+  if (txsGetter) getTxs = txsGetter;
 
   E.sheet = el('#entry');
   E.close = el('#entryClose');
@@ -68,7 +70,25 @@ export function setup(onSavedCallback) {
     if (E.pickTime.value) { tx.time = E.pickTime.value; paintDate(); }
   });
 
-  E.title.addEventListener('input', () => { tx.title = E.title.value; });
+  E.suggest = el('#titleSuggest');
+
+  E.title.addEventListener('input', () => {
+    tx.title = E.title.value;
+    paintSuggest();
+  });
+  E.title.addEventListener('focus', paintSuggest);
+  E.title.addEventListener('click', paintSuggest);   // 이미 포커스가 있을 때 다시 누른 경우
+  E.title.addEventListener('blur', () => setTimeout(hideSuggest, 120));
+
+  // 누를 때 입력 칸의 포커스가 풀리지 않게 막고 바로 처리한다
+  E.suggest.addEventListener('pointerdown', (ev) => {
+    const b = ev.target.closest('[data-title]');
+    if (!b) return;
+    ev.preventDefault();
+    applySuggest(b.dataset.title);
+  });
+
+  el('.entry-body').addEventListener('scroll', hideSuggest);
   E.memo.addEventListener('input', () => { tx.memo = E.memo.value; });
 }
 
@@ -98,6 +118,7 @@ export const isOpen = () => !E.sheet.hidden;
 
 // silent=true 는 뒤로가기로 닫히는 경우.
 export function hide(silent = false) {
+  hideSuggest();
   if (E.sheet.hidden) return;
   E.sheet.hidden = true;
   tx = null;
@@ -107,6 +128,7 @@ export function hide(silent = false) {
 /* ---------- 화면 반영 ---------- */
 
 function setType(type) {
+  hideSuggest();
   tx.type = type;
   // 종류가 바뀌면 분류는 유효하지 않으므로 비운다.
   tx.categoryId = null;
@@ -246,6 +268,56 @@ function pickAsset(which) {
     paintPickers();
     closeModal();
   });
+}
+
+/* ---------- 내용 자동 완성 ---------- */
+
+// 지난 내역에서 뽑는다. 따로 등록해 둘 것이 없다.
+function paintSuggest() {
+  if (tx.type === 'transfer') return hideSuggest();
+
+  const list = store.suggestTitles(getTxs(), tx.type, E.title.value);
+  if (!list.length) return hideSuggest();
+
+  E.suggest.innerHTML = list.map((s) => {
+    const cat = store.catById(s.categoryId);
+    const asset = store.assetById(s.assetId);
+    const sub = [cat && cat.name, asset && asset.name].filter(Boolean).join(' · ');
+    return `
+      <button type="button" data-title="${esc(s.title)}">
+        ${icon(cat ? cat.icon : 'tag', 18)}
+        <span class="st">${esc(s.title)}</span>
+        <span class="sm">${esc(sub)}</span>
+      </button>`;
+  }).join('');
+
+  const r = E.title.getBoundingClientRect();
+  const sheet = E.sheet.getBoundingClientRect();
+  E.suggest.style.left = `${sheet.left + 14}px`;
+  E.suggest.style.width = `${sheet.width - 28}px`;
+  E.suggest.style.top = `${r.bottom + 6}px`;
+  E.suggest.hidden = false;
+}
+
+function hideSuggest() {
+  if (E.suggest) E.suggest.hidden = true;
+}
+
+// 고른 것으로 내용을 채우고, 아직 안 고른 분류·자산만 지난번 것으로 채운다.
+// 이미 고른 것을 덮어쓰지는 않는다.
+function applySuggest(title) {
+  const hit = store.suggestTitles(getTxs(), tx.type, '').find((s) => s.title === title)
+    || store.suggestTitles(getTxs(), tx.type, title).find((s) => s.title === title);
+  if (!hit) return;
+
+  tx.title = hit.title;
+  E.title.value = hit.title;
+
+  if (!tx.categoryId && hit.categoryId) tx.categoryId = hit.categoryId;
+  if (!tx.assetId && hit.assetId) tx.assetId = hit.assetId;
+
+  paintPickers();
+  hideSuggest();
 }
 
 /* ---------- 저장 / 삭제 ---------- */

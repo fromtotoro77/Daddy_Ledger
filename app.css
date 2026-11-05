@@ -1045,6 +1045,37 @@ button:focus-visible {
 ::-webkit-scrollbar-thumb { background: #35353d; border-radius: 3px; }
 ::-webkit-scrollbar-track { background: transparent; }
 
+/* 내용 자동 완성 목록.
+   입력 칸 위에 떠서 나오므로 아래 줄들이 밀리지 않는다. */
+.suggest {
+    position: fixed;
+    z-index: 45;
+    max-height: 212px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface-2);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .55);
+}
+
+.suggest[hidden] { display: none; }
+
+.suggest button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+}
+
+.suggest button:last-child { border-bottom: 0; }
+.suggest button:active { background: #2a2a30; }
+.suggest .st { flex: 1; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.suggest .sm { font-size: 11.5px; color: var(--dim); white-space: nowrap; }
+.suggest .ic { color: var(--muted); }
+
 /* 토스트 */
 
 .toast {

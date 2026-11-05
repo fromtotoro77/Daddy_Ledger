@@ -115,6 +115,39 @@ export const assetKind = (id) => {
   return a ? (groupById(a.groupId)?.kind ?? null) : null;
 };
 
+// 내용 자동 완성. 지난 내역에서 뽑는다. 따로 등록해 둘 것이 없다.
+// 같은 내용을 다시 적을 때 분류·자산까지 지난번 것으로 채워 주기 위해 함께 들고 온다.
+const SUGGEST_MAX = 6;
+
+export function suggestTitles(txs, type, query) {
+  const q = String(query || '').trim().toLowerCase();
+  const map = new Map();
+
+  for (const t of txs) {
+    if (t.type !== type) continue;
+    const title = (t.title || '').trim();
+    if (!title) continue;
+    if (q && !title.toLowerCase().includes(q)) continue;
+
+    const stamp = `${t.date}T${t.time}`;
+    const hit = map.get(title);
+    if (!hit) {
+      map.set(title, { title, count: 1, last: stamp, categoryId: t.categoryId, assetId: t.assetId });
+    } else {
+      hit.count += 1;
+      if (stamp > hit.last) {          // 분류·자산은 가장 최근 것을 따른다
+        hit.last = stamp;
+        hit.categoryId = t.categoryId;
+        hit.assetId = t.assetId;
+      }
+    }
+  }
+
+  return [...map.values()]
+    .sort((a, b) => (b.count - a.count) || (a.last < b.last ? 1 : -1))
+    .slice(0, SUGGEST_MAX);
+}
+
 // 백업을 재촉해야 하는가.
 // 바뀐 게 없으면 재촉하지 않는다. 같은 내용을 또 내보낼 이유가 없다.
 const BACKUP_DAYS = 7;
