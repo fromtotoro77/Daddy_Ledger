@@ -4,7 +4,8 @@
 import * as store from './store.js';
 import * as db from './db.js';
 import { readSheets, excelDate } from './xlsx.js';
-import { uid, nowIso } from './util.js';
+import * as rec from './recurring.js';
+import { uid, nowIso, DOW } from './util.js';
 
 const TYPE = { 지출: 'expense', 수입: 'income', 이체: 'transfer' };
 
@@ -94,6 +95,7 @@ export async function importXlsx(file) {
 
   const result = {
     total: 0, added: 0, duplicated: 0, skipped: 0, memos: 0,
+    recurrings: 0, recurDuplicated: 0, recurSkipped: 0,
     newCategories: [], newAssets: [],
   };
 
@@ -108,8 +110,13 @@ export async function importXlsx(file) {
   const col = columnMap(head.cells);
   if (col.date < 0 || col.amount < 0) throw new Error('날짜 또는 금액 열이 없습니다.');
 
+  // 앱에서 직접 적은 내역에는 importKey 가 없으므로 같은 방식으로 키를 만들어 비교한다.
   const existing = await store.allTx();
-  const seen = new Set(existing.map((t) => t.importKey).filter(Boolean));
+  const seen = new Set();
+  existing.forEach((t) => {
+    seen.add(txKey(t.date, t.time, t.type, t.amount, t.title));
+    if (t.importKey) seen.add(t.importKey);
+  });
   const fresh = [];
 
   for (let i = head.at + 1; i < rows.length; i++) {
@@ -136,7 +143,7 @@ export async function importXlsx(file) {
     const subName = col.sub >= 0 ? cleanName(r[col.sub]) : '';
     const memoParts = [String(r[col.memo] ?? '').trim(), subName].filter(Boolean);
 
-    const key = `${when.date}T${when.time}|${type}|${amount}|${title}`;
+    const key = txKey(when.date, when.time, type, amount, title);
     if (seen.has(key)) { result.duplicated++; continue; }
     seen.add(key);
 
@@ -161,11 +168,24 @@ export async function importXlsx(file) {
   if (fresh.length) await db.putAll(db.S.TX, fresh);
   result.added = fresh.length;
 
+  if (sheets.has('반복')) await applyRecurringSheet(sheets.get('반복'), result);
   if (sheets.has('메모')) await applyMemoSheet(sheets.get('메모'), result);
   if (sheets.has('설정')) await applySettingSheet(sheets.get('설정'));
 
   await store.refresh();
   return result;
+}
+
+// 내역 중복 판정 키. 가져온 내역의 importKey 와 같은 모양이다.
+function txKey(date, time, type, amount, title) {
+  return `${date}T${time}|${type}|${amount}|${String(title || '').trim()}`;
+}
+
+// 날짜 칸: 글자('2026-11-05')와 엑셀 날짜 숫자를 모두 받는다. 비어 있으면 null.
+function cellDate(v) {
+  if (v === undefined || v === null || String(v).trim() === '') return null;
+  const w = typeof v === 'number' ? excelDate(v) : parseText(String(v));
+  return w ? w.date : null;
 }
 
 /* ---------- 우리가 내보낸 파일의 나머지 시트 ---------- */
@@ -207,6 +227,67 @@ async function applyAssetSheet(rows, result) {
       createdAt: nowIso(), updatedAt: nowIso(), deletedAt: null,
     });
     result.newAssets.push(name);
+  }
+}
+
+// 반복 거래 규칙. '마지막 생성일'을 그대로 살려야 이미 내역 시트로 들어온 거래를
+// 앱이 다시 만들지 않는다.
+async function applyRecurringSheet(rows, result) {
+  const head = rows[0] ? rows[0].map((c) => String(c ?? '').trim()) : [];
+  const at = (name) => head.indexOf(name);
+  const c = {
+    type: at('종류'), freq: at('주기'), title: at('내용'), cat: at('분류'), asset: at('자산'),
+    amount: at('금액'), time: at('시간'), start: at('시작일'), end: at('종료일'),
+    paused: at('일시정지'), last: at('마지막 생성일'), memo: at('메모'),
+  };
+  if (c.type < 0 || c.freq < 0 || c.amount < 0 || c.start < 0) return;
+
+  const ruleKey = (r) => `${r.type}|${r.freq}|${r.day}|${r.amount}|${r.startDate}|${r.title}`;
+  const have = new Set((await rec.all()).map(ruleKey));
+
+  for (const r of rows.slice(1)) {
+    if (!r || r.every((v) => v === undefined || String(v).trim() === '')) continue;
+
+    const type = TYPE[String(r[c.type] ?? '').trim()];
+    const amount = Math.round(Number(r[c.amount]));
+    const startDate = cellDate(r[c.start]);
+    const freqText = String(r[c.freq] ?? '');
+    const weekly = freqText.match(/매주\s*([일월화수목금토])/);
+    const monthly = freqText.match(/매월\s*(\d{1,2})/);
+    if (!type || !amount || amount < 0 || !startDate || (!weekly && !monthly)) {
+      result.recurSkipped++;
+      continue;
+    }
+
+    const rule = rec.newRecurring(type);
+    rule.freq = weekly ? rec.FREQ.WEEKLY : rec.FREQ.MONTHLY;
+    rule.day = weekly ? DOW.indexOf(weekly[1]) : Math.min(31, Math.max(1, Number(monthly[1])));
+    rule.amount = amount;
+    rule.title = c.title >= 0 ? String(r[c.title] ?? '').trim() : '';
+    rule.memo = c.memo >= 0 ? String(r[c.memo] ?? '').trim() : '';
+    rule.startDate = startDate;
+    rule.endDate = c.end >= 0 ? cellDate(r[c.end]) : null;
+    rule.lastRunDate = c.last >= 0 ? cellDate(r[c.last]) : null;
+    rule.paused = c.paused >= 0 && String(r[c.paused] ?? '').trim() === 'Y';
+    const t = c.time >= 0 ? String(r[c.time] ?? '').match(/(\d{1,2}):(\d{2})/) : null;
+    rule.time = t ? `${t[1].padStart(2, '0')}:${t[2]}` : '09:00';
+
+    if (have.has(ruleKey(rule))) { result.recurDuplicated++; continue; }
+
+    const assetName = c.asset >= 0 ? cleanName(r[c.asset]) : '';
+    if (type === 'transfer') {
+      const pair = assetName.split(/→|->/).map((s) => s.trim()).filter(Boolean);
+      if (pair.length < 2) { result.recurSkipped++; continue; }
+      rule.fromAssetId = await ensureAsset(pair[0], result);
+      rule.toAssetId = await ensureAsset(pair[1], result);
+    } else {
+      rule.assetId = await ensureAsset(assetName || '현금', result);
+      rule.categoryId = await ensureCategory(c.cat >= 0 ? cleanName(r[c.cat]) : '', type, result);
+    }
+
+    await rec.save(rule);
+    have.add(ruleKey(rule));
+    result.recurrings++;
   }
 }
 

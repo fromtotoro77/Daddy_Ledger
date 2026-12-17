@@ -273,7 +273,7 @@ function openBackup(reload) {
     <button class="btn-wide accent" id="bXlsxOut">엑셀로 내보내기</button>
     <button class="btn-wide" id="bXlsx">엑셀 파일 가져오기</button>
     <div style="padding:10px 16px 20px;color:var(--dim);font-size:12.5px;line-height:1.7">
-      엑셀 파일 하나에 내역·메모·자산·분류·설정이 시트로 나뉘어 담깁니다.
+      엑셀 파일 하나에 내역·반복 거래·메모·자산·분류·설정이 시트로 나뉘어 담깁니다.
       열어서 눈으로 볼 수 있고, 그대로 되돌릴 수도 있습니다.<br><br>
       가져오기는 지우지 않고 <b style="color:var(--muted)">덧붙입니다.</b>
       같은 파일을 두 번 넣어도 중복되지 않습니다.
@@ -342,6 +342,8 @@ function showImportResult(r) {
       ${line('새로 추가', `${r.added}건`)}
       ${line('이미 있어 건너뜀', `${r.duplicated}건`)}
       ${line('읽지 못해 건너뜀', `${r.skipped}건`)}
+      ${r.recurrings || r.recurDuplicated || r.recurSkipped
+    ? line('반복 거래', `추가 ${r.recurrings}건 · 건너뜀 ${r.recurDuplicated + r.recurSkipped}건`) : ''}
     </div>
     ${r.newCategories.length ? `<div style="padding:4px 20px 10px;color:var(--muted);font-size:13px;line-height:1.8">
       새로 만든 분류 ${r.newCategories.length}개<br>

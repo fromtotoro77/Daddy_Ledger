@@ -3,6 +3,7 @@
 
 import * as store from './store.js';
 import * as db from './db.js';
+import * as rec from './recurring.js';
 import { ymd } from './util.js';
 import { toast } from './ui.js';
 import { buildXlsx } from './xlsxwrite.js';
@@ -36,7 +37,7 @@ async function deliver(filename, text, mime) {
 
 const TYPE_LABEL_X = { income: '수입', expense: '지출', transfer: '이체' };
 
-// 사람이 읽을 수 있는 엑셀 백업. 거래·메모·자산·분류·설정을 시트로 나눈다.
+// 사람이 읽을 수 있는 엑셀 백업. 거래·반복 거래·메모·자산·분류·설정을 시트로 나눈다.
 // 이 파일 하나로 다시 복원할 수 있다.
 export async function buildBackupXlsx() {
   const txs = (await store.allTx())
@@ -54,6 +55,20 @@ export async function buildBackupXlsx() {
       t.date, t.time, TYPE_LABEL_X[t.type] || t.type,
       store.catById(t.categoryId)?.name ?? '',
       asset, t.title || '', t.memo || '', t.amount,
+    ]);
+  }
+
+  // 반복 거래 규칙. '마지막 생성일'이 있어야 복원 뒤 앱이 같은 거래를 다시 만들지 않는다.
+  const recurRows = [['종류', '주기', '내용', '분류', '자산', '금액', '시간', '시작일', '종료일', '일시정지', '마지막 생성일', '메모']];
+  for (const r of await rec.all()) {
+    const asset = r.type === 'transfer'
+      ? `${assetName(r.fromAssetId)} → ${assetName(r.toAssetId)}`
+      : assetName(r.assetId);
+    recurRows.push([
+      TYPE_LABEL_X[r.type] || r.type, rec.describe(r), r.title || '',
+      r.type === 'transfer' ? '' : (store.catById(r.categoryId)?.name ?? ''),
+      asset, r.amount, r.time || '09:00', r.startDate, r.endDate || '',
+      r.paused ? 'Y' : '', r.lastRunDate || '', r.memo || '',
     ]);
   }
 
@@ -81,6 +96,7 @@ export async function buildBackupXlsx() {
 
   return buildXlsx([
     { name: '내역', rows: ledger },
+    { name: '반복', rows: recurRows },
     { name: '메모', rows: memoRows },
     { name: '자산', rows: assetRows },
     { name: '분류', rows: catRows },

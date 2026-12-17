@@ -196,6 +196,7 @@ function shiftPeriod(delta) {
 
 export async function reload() {
   allTxs = await store.allTx();
+  recurringCount = (await recurring.all()).length;
   render();
 }
 

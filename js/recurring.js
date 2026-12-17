@@ -63,7 +63,9 @@ function monthlyDate(y, m, day) {
 // 규칙이 만들어야 할 날짜들을 이른 순서로 돌려준다.
 export function dueDates(rule, todayStr = ymd(new Date())) {
   const out = [];
-  const from = rule.lastRunDate && rule.lastRunDate > rule.startDate
+  // 시작일 당일에 만든 경우(lastRunDate === startDate)도 이미 만든 것으로 본다.
+  // 시작일보다 이른 lastRunDate 는 시작일을 뒤로 고친 경우이므로 무시한다.
+  const from = rule.lastRunDate && rule.lastRunDate >= rule.startDate
     ? rule.lastRunDate
     : null;
   const limit = rule.endDate && rule.endDate < todayStr ? rule.endDate : todayStr;
