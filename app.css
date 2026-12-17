@@ -1,4 +1,4 @@
-/* Daddy Ledger - 다크 테마
+/* Daddy Ledger - 다크 테마(기본) + 라이트 테마(:root[data-theme="light"])
    레이아웃 규칙: 한 화면 안에서 무엇을 눌러도 영역의 높이/위치가 바뀌지 않는다.
    상태에 따라 사라지는 요소는 자리를 남긴 채 숨기기만 한다(.hidden-slot). */
 
@@ -33,6 +33,33 @@
     /* 시작 화면에서 받는 사람 이름에만 쓰는 색 */
     --name: #f0c24e;
 
+    /* 테마마다 바뀌는 보조 색. 아래 라이트 테마 블록이 같은 이름을 덮어쓴다. */
+    --strong: #ffffff;            /* 제목·선택된 글자 */
+    --glow: rgba(212, 212, 216, .14);
+    --press: #2a2a30;             /* 누르는 동안의 바탕 */
+    --press-soft: rgba(255, 255, 255, .08);
+    --divider: rgba(0, 0, 0, .35);
+    --chip: #232328;              /* 요일 표시 바탕 */
+    --row-alt: #141417;           /* 주간 줄 바탕 */
+    --nav-bg: #101013;
+    --tab-on: rgba(255, 255, 255, .14);
+    --field-on: #1d1d22;
+    --key-press: #2c2c31;
+    --key-fn: #1b1b20;
+    --save-press: #bcbcc0;
+    --sel-bg: #231b1e;            /* 고른 항목 바탕(포인트색 기운) */
+    --focus-line: #3c3c44;
+    --scroll: #35353d;
+    --shadow: rgba(0, 0, 0, .55);
+    --toast-bg: #2a2a30;
+    --picker-filter: invert(.62); /* 날짜 칸 달력 아이콘 */
+
+    /* 통계 도넛 8단계(금액이 큰 분류부터). 다크는 밝은 쪽이 큰 금액이다. */
+    --g0: #b2b2b2; --g1: #a2a2a2; --g2: #939393; --g3: #848484;
+    --g4: #757575; --g5: #676767; --g6: #595959; --g7: #4c4c4c;
+    --chart-name: #c8c8c8;
+    --chart-sub: #8b8b8b;
+
     /* 차트도 모노톤. 실제 단계 값은 js/stats.js 가 들고 있다.
        이 배경에서 구분되는 회색은 4단계가 한계라, 사선 무늬를 더해 8가지를 만든다. */
 
@@ -42,6 +69,57 @@
     --nav-h: 60px;
 
     --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+/* 라이트 테마. 같은 Soft Mono 규칙(회색 단계, 색은 돈과 '지금'에만)을 밝은 바탕에 옮겼다.
+   글자 두 단계(muted·dim)는 흰 표면과 4.5:1 이상 대비를 지킨다. */
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    /* 목록 줄은 흰 바탕, 날짜 머리·카드만 옅은 회색으로 띄운다. */
+    --bg: #ffffff;
+    --surface: #f8f8fa;
+    --surface-2: #efeff2;
+    --header: #fafafa;
+    --line: #e4e4e7;
+
+    --text: #18181b;
+    --muted: #5c5c66;
+    --dim: #71717a;
+
+    --income: #71717a;
+    --expense: #e11d48;
+    --total: #0c0c0e;
+    --accent: #27272a;
+    --on-accent: #fafafa;
+    --point: #e11d48;
+    --name: #b8860b;
+
+    --strong: #0c0c0e;
+    --glow: rgba(24, 24, 27, .07);
+    --press: #e4e4e7;
+    --press-soft: rgba(0, 0, 0, .06);
+    --divider: rgba(0, 0, 0, .06);
+    --chip: #e2e2e6;
+    --row-alt: #f8f8fa;
+    --nav-bg: #fafafa;
+    --tab-on: rgba(0, 0, 0, .08);
+    --field-on: #f0f0f3;
+    --key-press: #dcdce0;
+    --key-fn: #f4f4f6;
+    --save-press: #3f3f46;
+    --sel-bg: #fdebef;
+    --focus-line: #c4c4cc;
+    --scroll: #cfcfd5;
+    --shadow: rgba(0, 0, 0, .14);
+    --toast-bg: #27272a;
+    --picker-filter: invert(.35);
+
+    /* 밝은 바탕에서는 어두운 쪽이 큰 금액이다. 가장 옅은 단계도 흰 바탕과 2:1 이상. */
+    --g0: #3d3d3d; --g1: #4f4f4f; --g2: #616161; --g3: #727272;
+    --g4: #838383; --g5: #939393; --g6: #a3a3a3; --g7: #b3b3b3;
+    --chart-name: #3f3f46;
+    --chart-sub: #6b6b72;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -87,7 +165,7 @@ body {
     width: 320px;
     height: 320px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(212, 212, 216, .14), transparent 68%);
+    background: radial-gradient(circle, var(--glow), transparent 68%);
     filter: blur(14px);
 }
 
@@ -113,7 +191,7 @@ body {
     font-size: 30px;
     font-weight: 900;
     letter-spacing: -1.2px;
-    color: #fff;
+    color: var(--strong);
 }
 
 /* 첫째 딸에게 주는 앱이다. 워드마크 바로 아래 붙여 한 덩어리로 읽히게 한다.
@@ -196,7 +274,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
     letter-spacing: .01em;
 }
 
-#installBar:active { background: #2a2a30; }
+#installBar:active { background: var(--press); }
 #installBar[hidden] { display: none; }
 
 /* ---------- 상단 ---------- */
@@ -226,7 +304,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
     justify-content: center;
 }
 
-.icon-btn:active { background: rgba(255, 255, 255, .08); }
+.icon-btn:active { background: var(--press-soft); }
 .icon-btn.danger { font-size: 17px; }
 #btnToday { font-size: 13px; font-weight: 700; color: var(--muted); }
 
@@ -247,7 +325,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
     display: flex;
     align-items: stretch;
     background: var(--header);
-    border-bottom: 1px solid rgba(0, 0, 0, .35);
+    border-bottom: 1px solid var(--divider);
 }
 
 .subtabs button {
@@ -258,7 +336,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
     font-weight: 600;
 }
 
-.subtabs button.is-on { color: #fff; font-weight: 800; }
+.subtabs button.is-on { color: var(--strong); font-weight: 800; }
 
 .subtabs button.is-on::after {
     content: '';
@@ -276,7 +354,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
     padding-left: 14px;
     font-size: 16px;
     font-weight: 700;
-    color: #fff;
+    color: var(--strong);
 }
 
 /* ---------- 요약 줄 ---------- */
@@ -350,11 +428,11 @@ main {
     font-weight: 700;
     padding: 2px 7px;
     border-radius: 4px;
-    background: #232328;
+    background: var(--chip);
     color: var(--muted);
 }
-.day-head .dow.sun { background: #232328; color: var(--muted); }
-.day-head .dow.sat { background: #232328; }
+.day-head .dow.sun { background: var(--chip); color: var(--muted); }
+.day-head .dow.sat { background: var(--chip); }
 .day-head .ym { font-size: 11.5px; color: var(--muted); }
 .day-head .sums { margin-left: auto; display: flex; gap: 14px; font-size: 13.5px; font-weight: 700; }
 
@@ -516,7 +594,7 @@ main {
 .mrow .nums { text-align: right; line-height: 1.5; }
 .mrow .nums .i, .mrow .nums .e { font-size: 14px; font-weight: 700; }
 .mrow .nums .n { font-size: 13px; color: var(--muted); }
-.mrow.week { padding-left: 30px; background: #141417; }
+.mrow.week { padding-left: 30px; background: var(--row-alt); }
 .mrow.week .label b { font-size: 14px; font-weight: 600; color: var(--muted); }
 
 /* 결산 탭 */
@@ -667,7 +745,7 @@ main {
     background: var(--point);
     color: #fff;
     font-size: 0;
-    box-shadow: 0 8px 22px rgba(244, 63, 94, .28), 0 4px 10px rgba(0, 0, 0, .5);
+    box-shadow: 0 8px 22px rgba(244, 63, 94, .28), 0 4px 10px var(--shadow);
     z-index: 20;
 }
 
@@ -694,7 +772,7 @@ main {
     height: calc(var(--nav-h) + var(--safe-b));
     padding-bottom: var(--safe-b);
     display: flex;
-    background: #101013;
+    background: var(--nav-bg);
     border-top: 1px solid var(--line);
     z-index: 21;
 }
@@ -768,7 +846,7 @@ main {
     color: var(--muted);
 }
 
-.typetabs button.is-on { background: rgba(255, 255, 255, .14); color: #fff; }
+.typetabs button.is-on { background: var(--tab-on); color: var(--strong); }
 
 .entry-body { flex: 1 1 auto; overflow-y: auto; }
 
@@ -799,12 +877,12 @@ main {
     padding-left: 4px;
     font-size: 16px;
     font-weight: 700;
-    color: #fff;
+    color: var(--strong);
 }
 .row-field input { flex: 1; background: none; border: 0; outline: none; font-size: 15px; }
 .row-field input::placeholder { color: var(--dim); }
 .row-field.amount > b { font-size: 26px; font-weight: 800; text-align: right; letter-spacing: -.5px; }
-.row-field.is-on { background: #1d1d22; }
+.row-field.is-on { background: var(--field-on); }
 
 /* 상태에 따라 사라지는 줄은 자리를 남긴 채 숨긴다 */
 .hidden-slot { visibility: hidden; }
@@ -826,8 +904,8 @@ main {
     font-weight: 600;
 }
 
-.keypad button:active { background: #2c2c31; }
-.keypad button.fn { background: #1b1b20; color: var(--muted); }
+.keypad button:active { background: var(--key-press); }
+.keypad button.fn { background: var(--key-fn); color: var(--muted); }
 .keypad button.save {
     grid-column: 4;
     grid-row: 4;
@@ -837,7 +915,7 @@ main {
     font-weight: 700;
 }
 
-.keypad button.save:active { background: #bcbcc0; }
+.keypad button.save:active { background: var(--save-press); }
 
 /* 날짜/시간: 네이티브 입력을 글자 위에 투명하게 덮어 터치가 바로 입력으로 간다 */
 .dt { flex: 1; display: flex; align-items: center; gap: 14px; }
@@ -893,7 +971,7 @@ main {
 }
 
 .pick-item .ic { color: var(--text); }
-.pick-item.is-on { border-color: var(--point); background: #231b1e; }
+.pick-item.is-on { border-color: var(--point); background: var(--sel-bg); }
 .pick-item.is-on .ic { color: var(--point); }
 
 /* 관리 화면의 입력 줄 */
@@ -977,7 +1055,7 @@ main {
 .icon-pick.is-on {
     border-color: var(--point);
     color: var(--point);
-    background: #231b1e;
+    background: var(--sel-bg);
 }
 
 /* ---------- 브라우저가 알아서 그리는 부분 ----------
@@ -1010,7 +1088,7 @@ main {
 
 /* 메모의 날짜 칸에 뜨는 달력 아이콘 */
 .form-row input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: invert(.62);
+    filter: var(--picker-filter);
     cursor: pointer;
     opacity: .9;
 }
@@ -1019,7 +1097,7 @@ main {
 
 .form-row input:focus,
 .form-row select:focus,
-.form-row textarea:focus { border-color: #3c3c44; }
+.form-row textarea:focus { border-color: var(--focus-line); }
 
 /* 포커스 테두리: 기본 파란 테두리 대신 포인트색 */
 input:focus-visible,
@@ -1032,17 +1110,17 @@ button:focus-visible {
 
 ::selection {
     background: rgba(244, 63, 94, .32);
-    color: #fff;
+    color: var(--strong);
 }
 
 /* 스크롤바 */
 * {
     scrollbar-width: thin;
-    scrollbar-color: #35353d transparent;
+    scrollbar-color: var(--scroll) transparent;
 }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-thumb { background: #35353d; border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 3px; }
 ::-webkit-scrollbar-track { background: transparent; }
 
 /* 내용 자동 완성 목록.
@@ -1055,7 +1133,7 @@ button:focus-visible {
     border: 1px solid var(--line);
     border-radius: 12px;
     background: var(--surface-2);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, .55);
+    box-shadow: 0 10px 28px var(--shadow);
 }
 
 .suggest[hidden] { display: none; }
@@ -1071,7 +1149,7 @@ button:focus-visible {
 }
 
 .suggest button:last-child { border-bottom: 0; }
-.suggest button:active { background: #2a2a30; }
+.suggest button:active { background: var(--press); }
 .suggest .st { flex: 1; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .suggest .sm { font-size: 11.5px; color: var(--dim); white-space: nowrap; }
 .suggest .ic { color: var(--muted); }
@@ -1129,7 +1207,7 @@ button:focus-visible {
 .chip.is-on {
     border-color: var(--point);
     color: var(--point);
-    background: #231b1e;
+    background: var(--sel-bg);
 }
 
 .search-sum {
@@ -1158,15 +1236,35 @@ button:focus-visible {
     left: 50%;
     bottom: calc(var(--nav-h) + var(--safe-b) + 26px);
     transform: translateX(-50%);
-    background: #2a2a30;
+    background: var(--toast-bg);
     color: #fff;
     padding: 11px 18px;
     border-radius: 22px;
     font-size: 13.5px;
     z-index: 60;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+    box-shadow: 0 6px 18px var(--shadow);
     max-width: 86%;
     text-align: center;
 }
 
 .toast[hidden] { display: none; }
+
+/* ---------- 화면 모드 선택(더보기) ----------
+   줄 오른쪽의 두 칸 선택. 고른 칸만 바탕을 채운다. */
+.theme-seg {
+    margin-left: auto;
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 9px;
+    background: var(--surface-2);
+}
+.theme-seg button {
+    min-width: 58px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+}
+.theme-seg button.is-on { background: var(--accent); color: var(--on-accent); }

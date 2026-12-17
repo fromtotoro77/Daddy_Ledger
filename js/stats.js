@@ -13,13 +13,10 @@ import { won, wonUnit, esc, ampm } from './util.js';
 import { icon } from './icons.js';
 import { openModal } from './ui.js';
 
-// 밝은 순 8단계. 앞 7개는 이름이 붙는 조각, 마지막은 '그 외'.
-// 배경이 거의 검정이라 밝은 회색은 눈을 찌른다. 중간~어두운 쪽으로 내려 잡았고,
-// 가장 어두운 단계도 표면과 2:1 대비를 지켜 사라지지 않는다.
-const G = [
-  '#b2b2b2', '#a2a2a2', '#939393', '#848484',
-  '#757575', '#676767', '#595959', '#4c4c4c',
-];
+// 8단계. 앞 7개는 이름이 붙는 조각, 마지막은 '그 외'.
+// 실제 값은 app.css 의 --g0 ~ --g7 이 테마별로 들고 있다(다크는 밝은 쪽, 라이트는 어두운 쪽이
+// 큰 금액). CSS 변수로 칠하므로 화면 모드를 바꿔도 다시 그릴 필요가 없다.
+const G = Array.from({ length: 8 }, (_, i) => `var(--g${i})`);
 
 const MAX_SLICES = G.length - 1;
 const REST_SLOT = G.length - 1;
@@ -86,7 +83,7 @@ function donut(slices, total) {
     const off = -acc;
     acc += C * s.ratio;
     return `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none"
-        stroke="${G[s.slot]}" stroke-width="${SW}"
+        style="stroke:${G[s.slot]}" stroke-width="${SW}"
         stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}"
         stroke-dashoffset="${off.toFixed(2)}" />`;
   }).join('');
@@ -116,8 +113,8 @@ function donut(slices, total) {
       const ly = CY + sin * LABEL_R + (sin < 0 ? -LINE : LINE);
 
       return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-size="12">
-          <tspan x="${lx.toFixed(1)}" fill="#c8c8c8">${esc(s.name)}</tspan>
-          <tspan x="${lx.toFixed(1)}" dy="${LINE}" fill="#8b8b8b">${Math.round(s.ratio * 100)}%</tspan>
+          <tspan x="${lx.toFixed(1)}" style="fill:var(--chart-name)">${esc(s.name)}</tspan>
+          <tspan x="${lx.toFixed(1)}" dy="${LINE}" style="fill:var(--chart-sub)">${Math.round(s.ratio * 100)}%</tspan>
         </text>`;
     }).join('');
   }
@@ -127,8 +124,8 @@ function donut(slices, total) {
          aria-label="분류별 비중 도넛 차트">
       <g transform="rotate(-90 ${CX} ${CY})">${arcs}</g>
       ${labels}
-      <text x="${CX}" y="${CY - 4}" text-anchor="middle" font-size="13" fill="#8b8b8b">합계</text>
-      <text x="${CX}" y="${CY + 20}" text-anchor="middle" font-size="19" font-weight="700" fill="#f4f4f5">${won(total)}</text>
+      <text x="${CX}" y="${CY - 4}" text-anchor="middle" font-size="13" style="fill:var(--chart-sub)">합계</text>
+      <text x="${CX}" y="${CY + 20}" text-anchor="middle" font-size="19" font-weight="700" style="fill:var(--text)">${won(total)}</text>
     </svg>`;
 }
 

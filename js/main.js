@@ -15,6 +15,7 @@ import { registerCloser } from './nav.js';
 import { canInstall, promptInstall, onInstallChange } from './install.js';
 import * as recurring from './recurring.js';
 import * as search from './search.js';
+import { applyTheme } from './theme.js';
 
 const LEDGER_TABS = [
   ['daily', '일일'], ['calendar', '달력'], ['monthly', '월별'],
@@ -40,6 +41,7 @@ boot();
 
 async function boot() {
   const startedAt = Date.now();
+  applyTheme();
   el('#splashVer').textContent = 'v' + APP_VERSION;
 
   view = el('#view');

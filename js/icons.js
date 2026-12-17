@@ -42,9 +42,14 @@ const P = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
   repeat: '<path d="M4 9V7a2 2 0 0 1 2-2h12"/><path d="m15 2 3 3-3 3"/><path d="M20 15v2a2 2 0 0 1-2 2H6"/><path d="m9 22-3-3 3-3"/>',
   note: '<path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5"/><path d="M8 13h8M8 17h5"/>',
+
+  // 화면용(분류 아이콘 목록에는 넣지 않는다)
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
 };
 
-export const ICON_NAMES = Object.keys(P);
+const UI_ONLY = new Set(['moon']);
+
+export const ICON_NAMES = Object.keys(P).filter((n) => !UI_ONLY.has(n));
 
 export function icon(name, size = 20) {
   const inner = P[name] || P.tag;

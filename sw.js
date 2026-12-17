@@ -1,5 +1,5 @@
 // 오프라인 동작용 캐시. 버전을 올리면 CACHE_NAME도 같이 올린다.
-const CACHE_NAME = 'daddy-ledger-v1.4.2';
+const CACHE_NAME = 'daddy-ledger-v1.5.0';
 
 const ASSETS = [
   './',
@@ -31,6 +31,7 @@ const ASSETS = [
   './js/nav.js',
   './js/util.js',
   './js/version.js',
+  './js/theme.js',
 ];
 
 self.addEventListener('install', (e) => {

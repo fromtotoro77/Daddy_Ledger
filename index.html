@@ -5,8 +5,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Daddy Ledger</title>
-    <link rel="manifest" href="manifest.json?v=1.4.2">
+    <link rel="manifest" href="manifest.json?v=1.5.0">
     <meta name="theme-color" content="#0c0c0e">
+    <script>
+        // 저장된 화면 모드를 그리기 전에 적용한다(첫 화면 깜빡임 방지). 키는 js/theme.js 와 같다.
+        (function () {
+            try {
+                if (localStorage.getItem('daddy-ledger.theme') === 'light') {
+                    document.documentElement.setAttribute('data-theme', 'light');
+                    document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff');
+                }
+            } catch (e) { /* 저장소를 못 쓰면 기본(다크)으로 그린다 */ }
+        })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -19,7 +30,7 @@
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=Outfit:wght@700;900&display=swap"
         rel="stylesheet">
 
-    <link rel="stylesheet" href="app.css?v=1.4.2">
+    <link rel="stylesheet" href="app.css?v=1.5.0">
 </head>
 
 <body>
@@ -153,7 +164,7 @@
 
     <div id="toast" class="toast" hidden></div>
 
-    <script type="module" src="js/main.js?v=1.4.2"></script>
+    <script type="module" src="js/main.js?v=1.5.0"></script>
 </body>
 
 </html>

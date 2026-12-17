@@ -5,6 +5,7 @@ import { APP_VERSION } from './version.js';
 import { esc, uid, nowIso, won } from './util.js';
 import { icon, ICON_NAMES } from './icons.js';
 import { installState, promptInstall } from './install.js';
+import { getTheme, setTheme } from './theme.js';
 import { openManager as openRecurring } from './recurringui.js';
 import { openModal, closeModal, toast, confirmAsk } from './ui.js';
 import { exportBackup, importBackup } from './backup.js';
@@ -35,6 +36,12 @@ export function renderMore(view, ctx) {
     <button class="menu-row" data-go="cat">${icon('tag')} 분류 관리<span class="rt">›</span></button>
     <button class="menu-row" data-go="asset">${icon('card')} 자산 관리<span class="rt">›</span></button>
     <button class="menu-row" data-go="recur">${icon('repeat')} 반복 거래<span class="rt">${ctx.recurringCount ? ctx.recurringCount + '개 ' : ''}›</span></button>
+    <div class="menu-row">${icon('moon')} 화면 모드
+      <div class="theme-seg" role="radiogroup" aria-label="화면 모드">
+        ${[['dark', '다크'], ['light', '라이트']].map(([m, label]) => `
+          <button type="button" role="radio" data-theme-mode="${m}"
+            class="${getTheme() === m ? 'is-on' : ''}" aria-checked="${getTheme() === m}">${label}</button>`).join('')}
+      </div></div>
     <button class="menu-row" data-go="pref">${icon('settings')} 설정<span class="rt">›</span></button>
     <button class="menu-row" data-go="backup">${icon('download')} 백업 / 복원<span class="rt">${backupRight}</span></button>
     <div class="menu-row" style="color:var(--muted);font-size:13px">
@@ -45,6 +52,18 @@ export function renderMore(view, ctx) {
       앱을 지우거나 브라우저 저장 데이터를 삭제하면 함께 사라지므로<br>
       가끔 백업을 내보내 두세요.
     </div>`;
+
+  // 누르는 즉시 바뀐다. 색은 CSS 변수만 바뀌므로 화면을 다시 그릴 필요가 없다.
+  view.querySelectorAll('[data-theme-mode]').forEach((b) => {
+    b.addEventListener('click', () => {
+      setTheme(b.dataset.themeMode);
+      view.querySelectorAll('[data-theme-mode]').forEach((x) => {
+        const on = x === b;
+        x.classList.toggle('is-on', on);
+        x.setAttribute('aria-checked', String(on));
+      });
+    });
+  });
 
   view.querySelectorAll('[data-go]').forEach((n) => {
     n.addEventListener('click', () => {
